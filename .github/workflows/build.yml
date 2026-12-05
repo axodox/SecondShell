@@ -1,0 +1,64 @@
+# The GitHub Actions build, as unpaint's and the AppVeyor one (appveyor.yml): every push builds and packages (ci.ps1),
+# and is published as a GitHub release (master's) or prerelease (other branches'). The repository's secrets hold the
+# signing certificate SECONDSHELL_CERT_PFX (Packaging\key.pfx, base64) and SECONDSHELL_CERT_PW (its password); the
+# Store's identity (Packaging\Store.md), when set, comes from the repository variables SECONDSHELL_STORE_*.
+# Axodox.Common prereleases come from axodox-common's public project feed (build.ps1).
+name: Build
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and package
+        id: ci
+        shell: pwsh
+        run: .\ci.ps1
+        env:
+          SECONDSHELL_CERT_PFX: ${{ secrets.SECONDSHELL_CERT_PFX }}
+          SECONDSHELL_CERT_PW: ${{ secrets.SECONDSHELL_CERT_PW }}
+          SECONDSHELL_STORE_NAME: ${{ vars.SECONDSHELL_STORE_NAME }}
+          SECONDSHELL_STORE_PUBLISHER: ${{ vars.SECONDSHELL_STORE_PUBLISHER }}
+          SECONDSHELL_STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.SECONDSHELL_STORE_PUBLISHER_DISPLAY_NAME }}
+
+      # The release's files (ci.ps1): the bundle, the zips, SecondShell.appinstaller, SecondShell.cer and Install.ps1
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: Packages
+          path: artifacts/release/*
+
+      # For Partner Center, when the repository variables have the Store's identity (Packaging\Store.md); not in the releases
+      - name: Upload Store package
+        uses: actions/upload-artifact@v4
+        if: hashFiles('artifacts/store/*.msixupload') != ''
+        with:
+          name: Store
+          path: artifacts/store/SecondShell-*.msixupload
+
+      # Every build is a GitHub release: master's as releases, other branches' as prereleases (ci.ps1 set the tag and kind)
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ci.outputs.tag }}
+          KIND: ${{ steps.ci.outputs.kind }}
+        run: |
+          $notes = if ($env:KIND -eq "release") {
+            "Install: put the files in one folder and run Install.ps1 (powershell -ExecutionPolicy Bypass -File .\Install.ps1). The first install trusts the self-signed certificate, with one administrator prompt."
+          } else {
+            "A build of the $env:GITHUB_REF_NAME branch, for testing. Install: put the files in one folder and run Install.ps1 (powershell -ExecutionPolicy Bypass -File .\Install.ps1). The first install trusts the self-signed certificate, with one administrator prompt."
+          }
+          $arguments = @("release", "create", $env:TAG, "--title", "SecondShell $env:TAG", "--notes", $notes, "--target", $env:GITHUB_SHA)
+          if ($env:KIND -eq "prerelease") { $arguments += "--prerelease" }
+          $arguments += (Get-ChildItem artifacts\release\* | ForEach-Object { $_.FullName })
+          & gh @arguments
+          if ($LASTEXITCODE -ne 0) { throw "Publishing the release failed." }

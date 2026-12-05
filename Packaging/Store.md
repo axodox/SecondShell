@@ -12,9 +12,9 @@ Partner Center reserves, unsigned (the Store signs it).
    - `Package/Identity/Publisher` (like `CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX`)
    - `Package/Properties/PublisherDisplayName` (like `Axodox`)
 3. **Make the upload**, either:
-   - in CI: set the AppVeyor project's variables `SECONDSHELL_STORE_NAME`, `SECONDSHELL_STORE_PUBLISHER` and
-     `SECONDSHELL_STORE_PUBLISHER_DISPLAY_NAME` (not secret); every build then has the artifact `Store`,
-     `SecondShell-<version>.msixupload`;
+   - in CI: set the variables `SECONDSHELL_STORE_NAME`, `SECONDSHELL_STORE_PUBLISHER` and
+     `SECONDSHELL_STORE_PUBLISHER_DISPLAY_NAME` (not secret; GitHub Actions repository variables, or AppVeyor project
+     variables); every build then has the artifact `Store`, `SecondShell-<version>.msixupload`;
    - or locally: `.\package.ps1 -StoreName ... -StorePublisher "CN=..." -StorePublisherDisplayName ...`, which writes
      `artifacts\store\SecondShell-<version>.msixupload`.
 4. **Each submission must have a higher version** than the last: the Store's packages are versioned `1.0.<build>.0`
