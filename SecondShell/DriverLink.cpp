@@ -21,6 +21,7 @@ namespace SecondShell::Session
   const milliseconds _clipboardTimeout{ 15000 };  //an image on the clipboard can be tens of megabytes
   const milliseconds _cancellationPollInterval{ 100 };
 
+
   //One client of the driver pipe, accepted or not.
   class DriverLink::Connection : public enable_shared_from_this<Connection>
   {
@@ -34,6 +35,7 @@ namespace SecondShell::Session
       Peer.AddNotificationHandler(this, &Connection::OnActionCompleted);
       Peer.AddNotificationHandler(this, &Connection::OnFramesChanged);
       Peer.AddNotificationHandler(this, &Connection::OnClipboardChanged);
+      Peer.AddNotificationHandler(this, &Connection::OnProcessOutput);
       Peer.Start();
     }
 
@@ -62,6 +64,11 @@ namespace SecondShell::Session
     {
       if (_owner->Driver().get() == this) _owner->_events.raise(_owner->ClipboardChanged, _owner, notification.Contents);
     }
+
+    void OnProcessOutput(const ProcessOutputNotification& notification)
+    {
+      if (_owner->Driver().get() == this) _owner->_events.raise(_owner->ProcessOutput, _owner, notification);
+    }
   };
 
   DriverLink::DriverLink(dependency_container* container) :
@@ -71,6 +78,8 @@ namespace SecondShell::Session
   DriverLink::DriverLink(dependency_container* /*container*/, string_view pipeName) :
     FramesChanged(_events),
     ClipboardChanged(_events),
+    ProcessOutput(_events),
+    Accepted(_events),
     _server(pipeName),
     _clientConnectedSubscription(_server.client_connected({ this, &DriverLink::OnClientConnected })),
     _clientDisconnectedSubscription(_server.client_disconnected({ this, &DriverLink::OnClientDisconnected }))
@@ -175,6 +184,11 @@ namespace SecondShell::Session
     return driver->Peer.Request(SubscribeFramesRequest{}, _queryTimeout, noCancellation);
   }
 
+  void DriverLink::ConfigureOutput(const ConfigureOutputNotification& configuration)
+  {
+    if (auto driver = Driver()) driver->Peer.Notify(configuration);
+  }
+
   RpcResult<ScreenResponse> DriverLink::GetScreen()
   {
     auto driver = Driver();
@@ -215,10 +229,23 @@ namespace SecondShell::Session
 
   DriverHelloResponse DriverLink::Accept(const shared_ptr<Connection>& connection)
   {
+    auto response = Admit(connection);
+
+    //Before the driver hears that it is accepted, so it is configured before it does anything
+    if (response.IsAccepted) _events.raise(Accepted, this);
+    return response;
+  }
+
+  DriverHelloResponse DriverLink::Admit(const shared_ptr<Connection>& connection)
+  {
     auto sessionId = connection->Transport->PeerSessionId();
     auto processId = connection->Transport->PeerProcessId();
 
-    lock_guard lock{ _mutex };
+    //A driver started by the sign-in task arrives as the child session signs in, often before the host has seen the
+    //sign-in complete and knows the session: it waits for that a while
+    unique_lock lock{ _mutex };
+    if (!_expectedSessionId) _driverChanged.wait_for(lock, EarlyDriverWait, [this] { return _expectedSessionId.has_value(); });
+
     if (!_expectedSessionId)
     {
       _logger.log(log_severity::warning, "Refused the driver in session {} (process {}): no child session is waiting for one.", sessionId, processId);

@@ -12,6 +12,7 @@
     <DefaultLanguage>en-US</DefaultLanguage>
     <MinimumVisualStudioVersion>17.0</MinimumVisualStudioVersion>
     <AppContainerApplication>false</AppContainerApplication>
+
     <AppxPackage>false</AppxPackage>
     <ApplicationType>Windows Store</ApplicationType>
     <ApplicationTypeRevision>10.0</ApplicationTypeRevision>
@@ -48,7 +49,8 @@
     <PlatformToolset Condition="'$(VisualStudioVersion)'=='17.0'">v143</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
     <DesktopCompatible>true</DesktopCompatible>
-    <UseOfAtl>Static</UseOfAtl>
+    <!-- No UseOfAtl: ApplicationType 'Windows Store' turns it off whatever it says, and warns (MSB8021); ATL's headers
+         link its library themselves -->
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
     <UseDebugLibraries>true</UseDebugLibraries>
@@ -82,6 +84,10 @@
     <ClInclude Include="ActionLogPanel.xaml.h">
       <DependentUpon>ActionLogPanel.xaml</DependentUpon>
     </ClInclude>
+    <ClInclude Include="ProcessesPanel.xaml.h">
+      <DependentUpon>ProcessesPanel.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="ProcessOutputStore.h" />
     <ClInclude Include="ActivityCards.h" />
     <ClInclude Include="AgentControl.h" />
     <ClInclude Include="CaptureFlashOverlay.h" />
@@ -119,6 +125,8 @@
     <ClInclude Include="IInputAvailability.h" />
     <ClInclude Include="LockScreenBridge.h" />
     <ClInclude Include="LockScreenPolicy.h" />
+    <ClInclude Include="PendingRestart.h" />
+    <ClInclude Include="SessionEventLog.h" />
     <ClInclude Include="LoopbackClient.h" />
     <ClInclude Include="McpConnection.h" />
     <ClInclude Include="McpRequestHandler.h" />
@@ -164,6 +172,7 @@
     <ApplicationDefinition Include="App.xaml" />
     <Page Include="MainWindow.xaml" />
     <Page Include="ActionLogPanel.xaml" />
+    <Page Include="ProcessesPanel.xaml" />
     <Page Include="StatusBar.xaml" />
     <Page Include="AiAppsSettings.xaml" />
     <Page Include="AboutSettings.xaml" />
@@ -205,6 +214,10 @@
     <ClCompile Include="ActionLogPanel.xaml.cpp">
       <DependentUpon>ActionLogPanel.xaml</DependentUpon>
     </ClCompile>
+    <ClCompile Include="ProcessesPanel.xaml.cpp">
+      <DependentUpon>ProcessesPanel.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="ProcessOutputStore.cpp" />
     <ClCompile Include="ActivityCards.cpp" />
     <ClCompile Include="AgentControl.cpp" />
     <ClCompile Include="CaptureFlashOverlay.cpp" />
@@ -241,6 +254,8 @@
     <ClCompile Include="IDriverLink.cpp" />
     <ClCompile Include="LockScreenBridge.cpp" />
     <ClCompile Include="LockScreenPolicy.cpp" />
+    <ClCompile Include="PendingRestart.cpp" />
+    <ClCompile Include="SessionEventLog.cpp" />
     <ClCompile Include="LoopbackClient.cpp" />
     <ClCompile Include="McpConnection.cpp" />
     <ClCompile Include="McpRequestHandler.cpp" />
@@ -269,6 +284,10 @@
     <Midl Include="ActionLogPanel.idl">
       <SubType>Code</SubType>
       <DependentUpon>ActionLogPanel.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="ProcessesPanel.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>ProcessesPanel.xaml</DependentUpon>
     </Midl>
     <Midl Include="StatusBar.idl">
       <SubType>Code</SubType>

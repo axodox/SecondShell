@@ -102,6 +102,8 @@ namespace winrt::SecondShell::implementation
     Show<uint32_t>(TimeoutBox(), _timeouts, settings.SignInTimeout, [](auto& seconds) { return Minutes(seconds); });
 
     WorkWhileLockedSwitch().IsOn(settings.WorkWhileLocked);
+    FasterStartCard().Visibility(_environment->IsPackaged() ? Visibility::Visible : Visibility::Collapsed);
+    FasterStartSwitch().IsOn(!settings.DriverStartupTask);
     ShowWorkWhileLocked();
 
     FormatBox().Items().Clear();
@@ -113,6 +115,10 @@ namespace winrt::SecondShell::implementation
     CaptureFolderText().Text(_environment->CapturesFolder().c_str());
     _retentions = { 1, 7, 30, 0 };
     Show<uint32_t>(RetentionBox(), _retentions, settings.CaptureRetention, [](auto& days) { return Days(days); });
+
+    OutputFolderText().Text(_environment->OutputFolder().c_str());
+    OutputPartSizeBox().Value(double(settings.OutputPartSize));
+    StorageLimitBox().Value(double(settings.StorageLimit));
 
     ShellBox().Items().Clear();
     for (auto shell : _shells) ShellBox().Items().Append(box_value(ShellName(shell)));
@@ -129,6 +135,11 @@ namespace winrt::SecondShell::implementation
   }
 
   void GeneralSettings::OnInlineLimitChanged(const NumberBox& /*sender*/, const NumberBoxValueChangedEventArgs& /*eventArgs*/)
+  {
+    Save();
+  }
+
+  void GeneralSettings::OnNumberChanged(const NumberBox& /*sender*/, const NumberBoxValueChangedEventArgs& /*eventArgs*/)
   {
     Save();
   }
@@ -157,6 +168,9 @@ namespace winrt::SecondShell::implementation
     auto retention = Selected(RetentionBox(), _retentions);
     auto shell = _shells[max(ShellBox().SelectedIndex(), 0)];
     auto workWhileLocked = WorkWhileLockedSwitch().IsOn();
+    auto driverStartupTask = !FasterStartSwitch().IsOn();
+    auto partSize = isnan(OutputPartSizeBox().Value()) ? 100u : uint32_t(clamp(OutputPartSizeBox().Value(), 1.0, 4096.0));
+    auto storageLimit = isnan(StorageLimitBox().Value()) ? 1024u : uint32_t(clamp(StorageLimitBox().Value(), 0.0, 1048576.0));
 
     _settings->Update([&](Settings& settings) {
       settings.Display.Width = resolution.Width;
@@ -168,12 +182,23 @@ namespace winrt::SecondShell::implementation
       settings.CaptureRetention = retention;
       settings.DefaultShell = shell;
       settings.WorkWhileLocked = workWhileLocked;
+      settings.DriverStartupTask = driverStartupTask;
+      settings.OutputPartSize = partSize;
+      settings.StorageLimit = storageLimit;
       });
   }
 
   void GeneralSettings::OnOpenCaptureFolderClick(const IInspectable& /*sender*/, const RoutedEventArgs& /*eventArgs*/)
   {
     auto folder = _environment->CapturesFolder();
+    error_code error;
+    filesystem::create_directories(folder, error);
+    ShellExecuteW(nullptr, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+  }
+
+  void GeneralSettings::OnOpenOutputFolderClick(const IInspectable& /*sender*/, const RoutedEventArgs& /*eventArgs*/)
+  {
+    auto folder = _environment->OutputFolder();
     error_code error;
     filesystem::create_directories(folder, error);
     ShellExecuteW(nullptr, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
@@ -198,9 +223,9 @@ namespace winrt::SecondShell::implementation
   void GeneralSettings::ShowSetup()
   {
     auto status = _setupChecker->Status();
-    ChildSessionsTitle().Text(status.AreChildSessionsEnabled ? L"Child sessions enabled" : L"Child sessions not enabled");
-    ChildSessionsDetail().Text(status.AreChildSessionsEnabled ? L"Set up once for this PC" : L"The agent's desktop needs them; enabling them needs administrator rights once");
-    SetupButton().Content(box_value(status.AreChildSessionsEnabled ? L"Check again" : L"Set up…"));
+    ChildSessionsTitle().Text(status.IsRestartNeeded ? L"Child sessions enabled, restart needed" : status.AreChildSessionsEnabled ? L"Child sessions enabled" : L"Child sessions not enabled");
+    ChildSessionsDetail().Text(status.IsRestartNeeded ? L"Windows starts them after it restarts" : status.AreChildSessionsEnabled ? L"Set up once for this PC" : L"The agent's desktop needs them; enabling them needs administrator rights once");
+    SetupButton().Content(box_value(status.IsRestartNeeded ? L"Restart…" : status.AreChildSessionsEnabled ? L"Check again" : L"Set up…"));
     SetupButton().IsEnabled(!_isSettingUp);
 
     //A frame interval set by someone else is theirs: SecondShell neither changes nor removes it
@@ -214,6 +239,12 @@ namespace winrt::SecondShell::implementation
 
   void GeneralSettings::OnSetupClick(const IInspectable& /*sender*/, const RoutedEventArgs& /*eventArgs*/)
   {
+    if (_setupChecker->Status().IsRestartNeeded)
+    {
+      OfferRestart();
+      return;
+    }
+
     if (_setupChecker->Status().AreChildSessionsEnabled)
     {
       _setupChecker->Check();
@@ -272,7 +303,7 @@ namespace winrt::SecondShell::implementation
     auto queue = DispatcherQueue();
     co_await resume_background();
     _setupLauncher->Run(owner, request);
-    _setupChecker->Check();
+    auto status = _setupChecker->Check();
     co_await wil::resume_foreground(queue);
 
     //Shown as it is now, whether the user approved the prompt or not
@@ -280,5 +311,13 @@ namespace winrt::SecondShell::implementation
     _isShowing = true;
     ShowSetup();
     _isShowing = false;
+
+    if (request.EnableChildSessions && status.IsRestartNeeded) OfferRestart();
+  }
+
+  fire_and_forget GeneralSettings::OfferRestart()
+  {
+    auto self = get_strong();
+    if (co_await ::SecondShell::Ui::SessionDialogs::AskToRestart(XamlRoot())) ::SecondShell::Setup::RestartWindows();
   }
 }

@@ -49,6 +49,10 @@ namespace SecondShell::Desktop
 
   wstring ShellCommandBuilder::Build(ShellKind shell, string_view command, span<const string> args) const
   {
+    //An executable with arguments runs as itself: Windows PowerShell drops the double quotes inside arguments it passes
+    //to a program, and cmd has rules of its own; scripts, cmdlets and batch files still go through the shell
+    if (!args.empty() && shell != ShellKind::None && IsExecutable(command)) return Executable(command, args);
+
     switch (shell)
     {
     case ShellKind::PowerShell:
@@ -62,6 +66,17 @@ namespace SecondShell::Desktop
     default:
       throw logic_error("Unknown shell.");
     }
+  }
+
+  bool ShellCommandBuilder::IsExecutable(string_view command)
+  {
+    //As CreateProcess finds it: the path, or the name on the search path, with .exe if it has no extension
+    wchar_t path[MAX_PATH];
+    auto length = SearchPathW(nullptr, winrt::to_hstring(command).c_str(), L".exe", MAX_PATH, path, nullptr);
+    if (length == 0 || length >= MAX_PATH) return false;
+
+    auto extension = filesystem::path(path).extension().wstring();
+    return _wcsicmp(extension.c_str(), L".exe") == 0 || _wcsicmp(extension.c_str(), L".com") == 0;
   }
 
   wstring ShellCommandBuilder::QuoteArgument(wstring_view argument)
@@ -93,7 +108,8 @@ namespace SecondShell::Desktop
   wstring ShellCommandBuilder::PowerShell(wstring_view executable, string_view command, span<const string> args) const
   {
     //One argument, which PowerShell reads as the C runtime does. Not -EncodedCommand: with it, errors are written as
-    //CLIXML. The arguments reach the command as $args.
+    //CLIXML. With arguments, the command is the program, which the call operator runs whether it is an executable, a
+    //script or a cmdlet.
     string script = _powerShellPrelude;
     if (args.empty())
     {
@@ -101,7 +117,7 @@ namespace SecondShell::Desktop
     }
     else
     {
-      script += format("& {{ {} }}", command);
+      script += "& " + PowerShellLiteral(command);
       for (auto& arg : args) script += " " + PowerShellLiteral(arg);
     }
 
@@ -110,8 +126,10 @@ namespace SecondShell::Desktop
 
   wstring ShellCommandBuilder::Cmd(string_view command, span<const string> args) const
   {
-    //With /s, cmd removes the outer quotes and runs the rest as it is
-    return std::format(L"{} /d /s /c \"{}{}\"", QuoteArgument((_systemFolder / L"cmd.exe").wstring()), winrt::to_hstring(command), JoinArguments(args));
+    //With /s, cmd removes the outer quotes and runs the rest as it is. With arguments, the command is the program.
+    wstring line{ winrt::to_hstring(command) };
+    if (!args.empty()) line = QuoteArgument(line) + JoinArguments(args);
+    return std::format(L"{} /d /s /c \"{}\"", QuoteArgument((_systemFolder / L"cmd.exe").wstring()), line);
   }
 
   wstring ShellCommandBuilder::Executable(string_view command, span<const string> args) const

@@ -33,7 +33,7 @@ Where the work stands, for continuing after a break. The plan and its status tab
 `package.ps1 [-Platforms x64,ARM64] [-SkipBuild] [-CertificateSubject "CN=Axodox"] [-TimestampUrl <url>]`: builds Release, stages `artifacts\<platform>\SecondShell` (the Release output without symbols, build leftovers and the test projects, plus the Visual C++ runtime from Visual Studio's redist folder), signs SecondShell's own five binaries with the newest valid certificate of that subject in `Cert:\CurrentUser\My`, and writes `artifacts\SecondShell-<version>-<platform>.zip` (x64: 24 MB, 259 files) and `...-symbols.zip`.
 
 - **Certificate**: self-signed, `CN=Axodox`, code signing, RSA 3072, valid until 2036-10-18, thumbprint `89D3A530B13C9FA9FF38A4A5C39FAFEE786F69FF`, its private key exportable, only in this user's store (created through `Breakaway --explorer`, as this terminal's store writes would be redirected into the Claude app's package). Back it up (export with its key) to sign on another machine; Windows does not trust it, so the signatures show `UnknownError` and SmartScreen still warns.
-- **Version**: `SecondShellVersion` in `Build\SecondShell.Cpp.props` feeds `ProductInfo::Version`, the version resource of the executables (`Assets\SecondShell.rc`) and the zip names.
+- **Version**: `1.0.<build>.0` from `Build\SecondShell.Cpp.props` (`SecondShellMajorMinor`, CI's build number in `SecondShellBuild`): the version resource of the executables (`Assets\SecondShell.rc`) and the packages; its short form `1.0.<build>` (`SecondShellVersion`) feeds `ProductInfo::Version`, the file names and the release tags.
 - **Tested here**: the x64 zip unzipped to `obj\portable-test`: the MCP server there started the host there, which started the driver there in the child session; a console, typing, a text wait and a capture worked, and the session shut down. Not tested: a clean machine without the Visual C++ runtime installed (Windows Sandbox would do), and the ARM64 zip on an ARM64 device.
 - **Release-only bug found and fixed**: DriverLink and McpRequestHandler destroyed a disconnected connection inside the channel's disconnected event, whose next handler was the destroyed transport's (6ca49da).
 - **Build "stalls" were the output pipe**: piping a build into `Select-Object -First N` (or `head`) stops reading its output; with Release's many warnings the pipe fills, and MSBuild and the compilers block writing to it (seen as idle `cl.exe`). Write the whole output to a file and filter that. `build.ps1` now also asks for the 64-bit compilers (`PreferredToolArchitecture=x64`), which ARM64 builds otherwise do not use.
@@ -105,7 +105,7 @@ The child session's desktop drawn live in the SecondShell window, letterboxed, f
 ### Notes
 
 - `MainWindow::UseServices(container)`: not `Connect`, which the XAML compiler's `IComponentConnector` takes. The window, `StatusBar` and `ActionLogPanel` subscribe to their services themselves; `App` only builds the window and ties the session's end to it.
-- UI Automation reaches the toolbar and dialog buttons by name ("Take control", "Stop", "Give back control", "Action log", "Reset", "Keep open"); the probe tests use it (`HostWindow`), and so can manual scripts.
+- UI Automation reaches the toolbar and dialog buttons by name ("Take control", "Capture screen", "Stop", "Give back control", "Action log", "Reset", "Keep open", "Restart now", "Later"); the probe tests use it (`HostWindow`), and so can manual scripts.
 - Test window for frame rates: `Spikes/exchange/animate.py` (tkinter, repaints as fast as it can; run in the session with `pythonw.exe`). `DWMFRAMEINTERVAL` = 15 is set on this machine.
 - The icon is drawn by `Assets/make_icon.py`.
 
@@ -119,7 +119,7 @@ The child session's desktop drawn live in the SecondShell window, letterboxed, f
 ## Open items, not blocking
 
 - **PowerShell error text** quotes the UTF-8/progress prelude line along with the command. A fix is offered and not done: run the command as `& ([scriptblock]::Create('...'))`.
-- **Driver start after sign-in** varies from about 20 s to 74 s; it waits for Explorer's startup programs (Findings.md 2.16). The `Initialize-Session` default timeout is now 3 minutes. The user decided to leave it, since the session normally stays running. Options if needed: `UserInitMprLogonScript`, a logon-triggered scheduled task, or a LocalSystem service that starts the driver as the child session signs in (Todo.md).
+- **Driver start after sign-in**: a per-user logon-triggered scheduled task, registered while the host runs, starts the driver as the session signs in (about 3 s, against 20–74 s with `RunOnce`; Design.md, Starting the driver). `RunOnce` remains the fallback.
 - **Rejected-password path** not verified (reasons 3847/4615); "Forget saved password" belongs to the settings (stage 9).
 - **Pre-existing warnings**: C4459 `Error` in Ws2tcpip.h (the driver's pch), C4310 / C4458 from Axodox headers.
 

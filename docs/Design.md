@@ -70,6 +70,18 @@ To verify: frame transport between sessions with `Windows.Graphics.Capture` and 
 
 A process in the user's session cannot start a process in another session without SYSTEM privileges. Instead, the host lets Windows start the driver at the child session's logon, using a **`RunOnce` entry**: Windows runs it at the user's next logon and deletes it. The user's own session is already logged on, so the next logon of the user is the child session's. No elevation, keystrokes or focus are needed (verified: started 12 s after sign-in with the RDP window hidden, and the entry was consumed, Findings.md 2.8).
 
+**Startup task (packaged, as built):** the package declares a startup task for the driver (`windows.startupTask`, `SecondShellDriver`, enabled in the manifest, declared under the host's app since an app sees only its own startup tasks, and starting `SecondShell.Driver.exe`), which Windows runs at every sign-in of the user with the startup apps, and removes with the package; SecondShell neither registers nor removes it. Measured here: 6–20 s after sign-in (`Ready` in 13–29 s); it runs in the same queue of Explorer's as `RunOnce`, just before the user's `RunOnce`, which took 20–74 s on a busier day, so Settings, General has **Faster session start**: on, the sign-in task below starts the driver too, and the host keeps whichever driver says hello first (the other is refused and exits). If the user turns the startup task off in Task Manager, the sign-in task starts the driver whatever the setting. The driver exits at once wherever no host listens, whatever started it (the startup task passes no arguments).
+
+**Sign-in task (portable; packaged with Faster session start, as built, 2026-11-11):** while the host runs, a per-user scheduled task, `SecondShell driver (<domain> <user>)`, starts `SecondShell.Driver.exe --logon` at every sign-in of the user. Task Scheduler starts it as the session signs in, not after Explorer's startup programs: the driver was accepted 3 s after sign-in and `Initialize-Session` returned in 6–9 s, where `RunOnce` took 20–74 s (Findings.md 2.16).
+
+- **Lifetime**: the host registers the task (or updates its path) as it starts, and removes it as its window closes, so nothing is left once SecondShell is closed or uninstalled. An MSIX uninstall can remove only what the manifest declares and runs no code; a declared startup task (`windows.startupTask`, WinRT `StartupTask`) would go with the package, but Explorer runs it in the same slow queue as `RunOnce`. After a crash, or an uninstall while SecondShell is open, the task stays until the next start replaces it; without a host it starts nothing.
+- **No elevation**: a logon trigger for the user's own account, running with their limited token (`TASK_LOGON_INTERACTIVE_TOKEN`), in the root task folder (other folders need administrator rights); parallel instances, no time limit, also on battery, normal priority (Task Scheduler's default is below normal).
+- **Other sessions**: with `--logon` the driver exits at once, without logging, if no host's pipe exists; in the session the host runs in (the user's own) it exits as it connects (0.1 s); the host's session guard refuses any session that is not the child session it expects.
+- **Timing**: the driver waits until its session's input desktop is `Default`, the user's desktop (about 3 s; at most 60 s): capturing the screen while Windows still shows its sign-in desktop blocks. Then it says hello, so `Ready` means the screen can be captured. The host may still be waiting for the RDP control to report the sign-in: it holds a driver's hello up to 20 s until it knows which child session to expect.
+- **Fallback**: if Task Scheduler refuses the task (e.g. by policy), the `RunOnce` entry below starts the driver, later.
+
+The `RunOnce` entry, the fallback (and the only method before):
+
 1. Just before connecting to a **new** child session, the host writes the per-user `RunOnce` entry `HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce\SecondShellDriver` = the absolute path of `SecondShell.Driver.exe`.
 2. Windows starts the driver during the child session's logon and deletes the entry.
 3. The host waits for the driver to connect to its pipe and pass the session guard. If it doesn't within the timeout of `Initialize-Session` (default 3 minutes, as the driver starts with the user's startup programs, which can take more than a minute), the host reports an error.
@@ -112,15 +124,25 @@ With **Keep working while the screen is locked** on (Settings, General; off by d
 
 **Security**: the PC's screen stays locked throughout, so nobody at the PC can use the session without signing in. But while the user is away their session is unlocked, reachable only through the connection inside SecondShell, and SecondShell uses the saved password to unlock it whenever the user locks the PC. That is why it is off by default; on a managed PC the organization's policy decides whether it is acceptable. Policies that end idle Remote Desktop sessions end this connection too.
 
+### Telling the agent what changed
+
+MCP clients do not show the model notifications that arrive between tool calls, so the agent hears about changes with its next call instead. Every response of `Initialize-Session`, `Check-Session` and `Run-Sequence` carries what changed since the agent's previous call:
+
+- **`events`**: each with its local `time`, an `event` and a `message` that says what it means for the agent: the user took control (`ControlTaken`), stopped the agent (`AgentStopped`) or gave control back (`ControlReturned`); input paused while the session is kept unlocked behind the lock screen (`InputPaused`), stopped until the user signs in (`InputUnavailable`) or is back (`InputAvailable`); the user left the PC (`UserLeft`) or came back (`UserReturned`). Each MCP connection reads the events after its previous call, from when it connected; the host keeps the last 100.
+- **`newWindows`**: the windows of the session that were not there at the previous call, dialogs and windows of other programs included, as `Window.Enumerate` with `all` lists them. They are the agent's own windows and dialogs, but also prompts nobody answers otherwise, e.g. endpoint protection asking about a new program, which would time out and block it (seen with Trend Micro Apex One). The first call of a connection, and the first after a session started, only learns which windows there are.
+- **Waiting for control**: `Check-Session` with `waitForControl` (milliseconds) waits until the agent may send input again: the user gave control back and input reaches the session. The `AgentInputDisabled` message and the `ControlTaken`/`AgentStopped` events point to it. Waits beyond a minute take several calls, as clients give up on long ones.
+
 ## MCP tools
 
 - `Initialize-Session`: initializes a new session and starts the second shell process. Display settings and capture settings (see `Configure-Capture`) can be specified, otherwise the defaults will be used. Waits until the login is complete, or until its timeout expires (default 3 minutes).
 
-- `Check-Session`: checks the status of the current session and returns information about the session, such as whether it is active, the display settings, and the process ID of the second shell process. Normally it can be assumed after initialization that the session is active, and running a sequence will check the session status anyways and return an error if the session is not active. It also reports `isUserPresent` (the user's own session is unlocked on the PC's screen; false: the PC is unattended) and `input`: `Available`, `Resuming` (the user's session locked and is being kept unlocked behind the lock screen: input steps wait the few seconds that takes) or `Unavailable` (until the user signs in again; see Working while the screen is locked).
+- `Check-Session`: checks the status of the current session and returns information about the session, such as whether it is active, the display settings, and the process ID of the second shell process. Normally it can be assumed after initialization that the session is active, and running a sequence will check the session status anyways and return an error if the session is not active. It also reports `isUserPresent` (the user's own session is unlocked on the PC's screen; false: the PC is unattended), `input`: `Available`, `Resuming` (the user's session locked and is being kept unlocked behind the lock screen: input steps wait the few seconds that takes) or `Unavailable` (until the user signs in again; see Working while the screen is locked), and `control`: `Agent`, `User` (the user took control) or `Stopped`. With `waitForControl` it first waits until the agent may send input again (see Telling the agent what changed).
 
 - `Shutdown-Session`: closes the current session and terminates the second shell process.
 
-- `Run-Sequence`: performs a sequence of actions, this is the main tool used by the AI agent to perform input simulation and screen capture.
+- `Run-Sequence`: performs a sequence of actions, this is the main tool used by the AI agent to perform input simulation and screen capture. Its description gives a few examples of steps: agents rebuild calls from memory after their context is compacted, and guessed property names were most of the failed calls in practice.
+
+The server's instructions also say that the user may watch, take control or stop the agent, and that applications in the session render at most at its compose rate, about 30 to 40 frames per second (Findings.md 2.13), so performance checks there are not misread.
 
 - `Set-Display`: sets the display resolution and other display settings (resolution, scaling, orientation); settings left out stay as they are. Returns once captures show the new size.
 
@@ -134,7 +156,7 @@ All tools that wait for something have a timeout with a sensible default, which 
 
 ### Basics
 
-Inputs are defined as a sequence of actions, which are executed in order. Each action is represented as a JSON object with an `"action"` field specifying the type of action, and additional fields specifying the parameters for that action. Action names and enum values (e.g. `"Left"`, `"inline"`) are case-insensitive; the tool schema lists enum values in PascalCase. Unknown properties are rejected, so typos are reported instead of ignored.
+Inputs are defined as a sequence of actions, which are executed in order. Each action is represented as a JSON object with an `"action"` field specifying the type of action, and additional fields specifying the parameters for that action. Action names and enum values (e.g. `"Left"`, `"inline"`) are case-insensitive; the tool schema lists enum values in PascalCase. Unknown properties are rejected, so typos are reported instead of ignored. Every problem is reported at once: all invalid steps, each on a line of its own with all of its problems (unknown properties with the valid ones, missing and invalid values), and then no step runs, so the agent fixes them in one round trip. Guessed names are not accepted as aliases; the descriptions say what to use instead (e.g. key `A` with modifiers `["Ctrl"]` for `Ctrl+A`, `resolution` for a smaller capture, `Mouse.Press`, `Mouse.Move` and `Mouse.Release` for a drag).
 
 Actions are normally executed sequentially. Most actions require no duration setting, instead a default duration is used, so the system may register the input and process it. 
 
@@ -176,13 +198,14 @@ All coordinates, sizes and regions in actions and results are in **session pixel
 
 - **Input state after failure**: when a sequence stops early, all inputs are released as by `Control.Reset` (held mouse buttons, keys, touch points, the pen and gamepad buttons; gamepad sticks and triggers return to rest), and the result reports what was held, so the agent knows the state it left the session in.
 
-- **User interruption**: if the user presses "Stop" or switches the window to interactive mode, the running sequence stops with a `UserInterrupted` error. Until the user gives control back, all further sequences fail immediately with `AgentInputDisabled`.
+- **User interruption**: if the user presses "Stop" or switches the window to interactive mode, the running sequence stops with a `UserInterrupted` error. Until the user gives control back, all further sequences fail immediately with `AgentInputDisabled`; `Check-Session` with `waitForControl` waits for control to come back, and the next response's `events` say when it did.
 
 - **Timeouts**:
   - `Run-Sequence` accepts a master `"timeout"` for the whole sequence (default 60 seconds).
   - Every action that waits for something (`Process.WaitForProcess`, `Capture.WaitForText`, synchronous `Process.Run`, etc.) accepts its own `"timeout"` (default 10 seconds).
   - Session tools (`Initialize-Session`, `Shutdown-Session`, etc.) have default timeouts too.
   - Whichever timeout expires first stops the sequence with a `Timeout` error.
+  - **The AI client's own timeout**: clients give up on a tool call after a while, often a minute, whatever the sequence's timeout. The tool description says so, and suggests starting longer work in the background (`Process.Run` with `async`) and checking on it with short sequences. While a step runs long, the host reports progress whenever nothing has been reported for 20 s, just often enough for clients that reset their timeout on progress; short sequences report only their completed steps. A call the client gives up on is cancelled (`notifications/cancelled`, or its connection closing), and the cancellation reaches the host, which stops the sequence and releases what it held, so its later steps never run.
 
 - **Error codes**: `SessionNotActive`, `UserInterrupted`, `AgentInputDisabled`, `Timeout`, `InvalidArgument` (e.g. unknown window ID or coordinates outside the screen), `ActionFailed` (the action itself failed; the message has the details), `SetupRequired`, `InputUnavailable` (Windows refused an input action because the user's own session is locked, and input is not coming back within seconds; the message says why, see Working while the screen is locked).
 
@@ -197,7 +220,23 @@ All coordinates, sizes and regions in actions and results are in **session pixel
 ### Process management
 
 - `{ "action": "Process.Run", "command": command, "shell": "PowerShell/Pwsh/Cmd/None", "args": [arg], "workingDirectory": path, "async": true/false, "timeout": timeoutMS }`: **Run**: executes a command inside the child session.
-  - `shell` selects how `command` is interpreted: `PowerShell` (default, Windows PowerShell), `Pwsh` (PowerShell 7, if installed), `Cmd`, or `None`. With `None`, `command` is the path of an executable and `args` its arguments, passed without any shell parsing. The default shell can be changed in the SecondShell settings.
+  - `shell` selects how `command` is interpreted: `PowerShell` (default, Windows PowerShell), `Pwsh` (PowerShell 7, if installed), `Cmd`, or `None`. The default shell can be changed in the SecondShell settings.
+  - Without `args`, `command` is a command line for the shell. With `args`, or with `None`, `command` is the program to run and `args` its arguments, each passed as it is, never parsed by the shell: An executable runs as itself (Windows PowerShell would drop double quotes inside the arguments); anything else goes through the shell: PowerShell runs `& 'program' 'arg' ...` (so the program may also be a script or a cmdlet), Cmd runs `"program" arg ...`. (Earlier, `args` went to a PowerShell script block as `$args`, so `cmd.exe` with `/c ...` started interactively and ignored them.)
+  - Packaged (Store) apps start through their execution alias, with `workingDirectory` set to the package folder, as some load files relative to it; there is no action of its own for them.
+  - **With output** (`"async": true, "output": true`): for programs that keep running and write a log, e.g. a development server. The program gets no window; both of its output streams are collected as they arrive, in one stream (decoded from UTF-8, or the console's OEM code page if it is not UTF-8), and its input is a pipe the agent writes to. The result has `outputFile`, where the output goes.
+    - **Files**: `Output\<time>-<pid>-<program>.log` in the data folder; past the part size (Settings, default 100 MB) the output goes on in `….2.log`, `….3.log`. So a verbose tool fills files, not memory.
+    - **Memory**: the driver keeps the last 1 MB of each output, which reads and waits use; older output is read from the files. It keeps the 20 most recent ended processes, for reading after the exit.
+    - **Offsets** count the bytes of the UTF-8 output from its start, both streams together; every read returns `next`, the offset to read on from.
+    - **Colors**: many tools color their output only for a terminal, so these programs get `FORCE_COLOR=1`, `CLICOLOR_FORCE=1`, `CARGO_TERM_COLOR=always` and `PY_COLORS=1` (unless already set). The files keep the escape codes; the agent gets text without them (`Process.ReadOutput`, `Process.WaitForOutput`, which also matches across colors), and the user sees the colors in the Processes flyout. No pseudo-console: programs that redraw (progress bars) would need a terminal emulator.
+  - **Storage limit**: captures and output files together take at most the storage limit (Settings, default 1 GB); beyond it the oldest files are deleted, at the start and every 10 minutes. Files in use stay. The days-based capture retention applies as before.
+
+- `{ "action": "Process.ReadOutput", "pid": pid, "tail": lines, "from": offset, "maxBytes": bytes }`: **Read output**: of a process started with output: by default its last 50 lines; with `from`, the output from that offset on (from the files if it is no longer in memory), at most `maxBytes` (default 16 KB; `truncated` when more follows). Also says whether it is running, and its exit code.
+
+- `{ "action": "Process.WaitForOutput", "pid": pid, "text": text, "from": offset, "timeout": timeoutMS }`: **Wait for output**: until a line of the output contains the text, ignoring case, e.g. "Listening on". By default also the output written before the wait, as far as it is in memory, so a line printed before the step began counts. Returns that line and `next`. Fails at once if the process exits first, and on timeout, with the last lines in the message.
+
+- `{ "action": "Process.WriteInput", "pid": pid, "text": text, "close": true/false }`: **Write input**: text to the process's input, as UTF-8; `close` ends the input afterwards, which tells many programs that nothing more comes.
+
+- **The user sees the output live**: the status bar's **Processes** button shows the number of the agent's processes running. Its flyout lists them (newest first, running or with their exit code), with the output files of this run's earlier ones below (like the log, it starts empty with SecondShell; older files stay in the output folder); filters (All, Running, Finished) and search narrow the list. It shows the selected one's output as it arrives, or the end of an earlier one's file (see UIDesign.md, Processes flyout).
   - `workingDirectory` is optional; default is the user's profile folder.
   - Synchronous (default): waits for the process to exit, then returns its exit code and its output and error streams. Each stream is truncated to 64 KB, and the result says if it was. If `timeout` (default 10 seconds) expires, the sequence stops with a `Timeout` error; the process keeps running and its PID is reported, so it can be stopped or killed.
   - Synchronous runs have no window and an empty input stream, so they suit commands, not programs to interact with.
@@ -236,7 +275,7 @@ A sequence returns at most 4 inline captures (configurable). Further captures ma
 
 - `{ "action": "Capture.Screen" }`: **Capture screen**: captures the whole desktop of the session.
 
-- `{ "action": "Capture.Window", "window": windowId }`: **Capture window**: captures a single window. `window` is optional; if not set, the active window is captured.
+- `{ "action": "Capture.Window", "window": windowId }`: **Capture window**: captures a single window, given by ID or by `title`, `processName` or `pid` as for the window actions. If none is set, the active window is captured.
 
 - `{ "action": "Capture.Region", "x": x, "y": y, "width": width, "height": height }`: **Capture region**: captures the specified rectangle of the screen.
 
@@ -339,9 +378,11 @@ Actions:
 
 **Window IDs** are window handles (HWND) written as hexadecimal strings, e.g. `"0x0001A2B4"`. They are valid only inside the child session and only while the window exists. Using the ID of a window that has closed gives an `InvalidArgument` error.
 
-- `{ "action": "Window.Enumerate" }`: **Enumerate windows**: returns a list of all open top-level windows with their ID, title, process ID and name, position and size, state (normal, minimized, maximized), and which one is in the foreground.
+**Finding a window without its ID**: IDs change when an application restarts, so every action below that takes `window` also takes, instead, any of `title` (a part of the title, ignoring case), `processName` (e.g. `"notepad.exe"` or `"notepad"`, ignoring case) and `pid`. The action is for the topmost window that matches all of those given, dialogs included. Giving `window` together with them is an error, and so is giving none. If no window matches, the `InvalidArgument` message lists the windows there are (at most 20), so the agent can correct the query without another call.
 
-- `{ "action": "Window.Focus", "window": windowId }`: **Focus window**: brings the window to the foreground and gives it keyboard focus, restoring it first if it is minimized. Use it before typing into a window. Returns an error if Windows refused to switch the foreground window.
+- `{ "action": "Window.Enumerate", "all": false }`: **Enumerate windows**: returns a list of all open top-level windows, topmost first, with their ID, title, process ID and name, position and size, state (normal, minimized, maximized), and which one is in the foreground. By default the windows the taskbar shows; with `all`, also dialogs and other windows it does not show, if they have a title.
+
+- `{ "action": "Window.Focus", "window": windowId }` or `{ "action": "Window.Focus", "title": "Notepad" }`: **Focus window**: brings the window to the foreground and gives it keyboard focus, restoring it first if it is minimized. Use it before typing into a window. Returns an error if Windows refused to switch the foreground window.
 
 - `{ "action": "Window.Move", "window": windowId, "x": x, "y": y }`: **Move window**: moves the specified window to the specified screen coordinates.
 
@@ -449,7 +490,7 @@ Normal use never needs elevation. Machine-wide setup needs it once per machine, 
 
 `SecondShell.exe` checks, without elevation:
 
-- **Machine-wide**: child sessions are enabled (`WTSIsChildSessionsEnabled`). This is the only required step that needs elevation.
+- **Machine-wide**: child sessions are enabled (`WTSIsChildSessionsEnabled`). This is the only required step that needs elevation. They start only after Windows restarts once they are enabled, although `WTSIsChildSessionsEnabled` reports them enabled at once: when the host sees them become enabled, it notes the boot ID (`BootId` under `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters`, which Windows increases on every boot) in `restart-pending` in the data folder. Until the boot ID changes, setup is not ready: the window offers to restart (`ExitWindowsEx`, which asks applications to close as Start does), Settings says so, and `Initialize-Session` fails with `SetupRequired`, asking the agent to have the user restart.
 - **Machine-wide, optional**: the smooth session view (below) is on. Its absence is not a problem: it is reported, not repaired.
 - **Per-user**:
   - no leftover driver `RunOnce` entry exists (deleted if found, see Starting the driver);
@@ -529,7 +570,7 @@ SecondShell ships in two builds of the same binaries: a **portable** folder and 
 - Can run from any folder. The driver's `RunOnce` entry is written fresh for each new session with the current path, and the checks on every start keep the AI client integrations pointing at the current location, so moving the folder only needs a restart.
 - Doesn't create a Start menu entry or any other shortcut; users can create one themselves.
 - Should be code-signed: unsigned downloaded executables trigger SmartScreen, and an unsigned program that injects input is likely to be flagged by security software.
-- **As built** (`package.ps1`): `SecondShell-<version>-<platform>.zip` holds one folder, `SecondShell`, with no version in its name, so an update extracted over it keeps the path the AI apps run (a moved folder shows as Out of date in Add to AI apps); the self-contained Windows App SDK and the Visual C++ runtime (app-local) are in it. SecondShell's own binaries are signed; for now with a self-signed `CN=Axodox` certificate (10 years), which Windows does not trust, so SmartScreen still warns until a trusted certificate replaces it. The symbols are a separate zip. The version is `SecondShellVersion` in `Build\SecondShell.Cpp.props`, also the binaries' version resource.
+- **As built** (`package.ps1`): `SecondShell-<version>-<platform>.zip` holds one folder, `SecondShell`, with no version in its name, so an update extracted over it keeps the path the AI apps run (a moved folder shows as Out of date in Add to AI apps); the self-contained Windows App SDK and the Visual C++ runtime (app-local) are in it. SecondShell's own binaries are signed; for now with a self-signed `CN=Axodox` certificate (10 years), which Windows does not trust, so SmartScreen still warns until a trusted certificate replaces it. The symbols are a separate zip. The version is `<major>.<minor>.<build>.<revision>`, from `Build\SecondShell.Cpp.props`: `SecondShellMajorMinor` (`1.0`, raised by hand), the build number (CI's, through the `SecondShellBuild` environment variable; 0 for local builds) and a revision of 0. It is the binaries' version resource and the packages' version; the file names, the release tags and the window show the short form, `1.0.<build>`, without a revision of 0 (`SecondShellVersion`). `package.ps1` reads it from the built `SecondShell.exe`, so a package always has its binaries' version.
 
 ### MSIX
 
@@ -542,7 +583,10 @@ SecondShell ships in two builds of the same binaries: a **portable** folder and 
 - Must be signed with a trusted certificate (a CA or the Store). A self-signed certificate needs elevation to trust, which defeats the no-elevation goal.
 - On first start (and on every start, see Setup and repair) it detects whether child sessions need enabling, and if so starts its elevated setup child process.
 
-- **As built** (`Packaging\AppxManifest.xml`, `package.ps1`): one package per platform made from the portable folder, and a bundle of both, signed with the same certificate (publisher `CN=Axodox`), with an `.appinstaller` file for the GitHub releases (checks for updates on launch). The Windows App SDK stays self-contained inside it. Three applications, each with its alias: `SecondShell.exe` (the window, in the Start menu), `SecondShell.Mcp.exe` (console) and `SecondShell.Driver.exe`; packaged, `AppEnvironment` returns these alias paths, so the AI apps' entries and the driver's `RunOnce` entry outlive updates. Registry and file system write virtualization are turned off (`desktop6`, with the `unvirtualizedResources` capability), so the `RunOnce` entry reaches Explorer and the data folder is the real `%LOCALAPPDATA%\SecondShell`, as in the portable build; no startup task is needed. Verified on this PC (layout registered in Developer Mode): the MCP server's alias started the packaged host, the `RunOnce` entry with the driver's alias started the driver in the child session, and a sequence ran. `unvirtualizedResources` is a restricted capability: the Store would have to approve it.
+- **As built** (`Packaging\AppxManifest.xml`, `package.ps1`): one package per platform made from the portable folder, and a bundle of both, signed with the same certificate (publisher `CN=Axodox`), with an `.appinstaller` file for the GitHub releases (checks for updates on launch). The Windows App SDK stays self-contained inside it. Three applications, each with its alias: `SecondShell.exe` (the window, in the Start menu), `SecondShell.Mcp.exe` (console) and `SecondShell.Driver.exe`; packaged, `AppEnvironment` returns these alias paths, so the AI apps' entries and the driver's `RunOnce` entry outlive updates. Registry and file system write virtualization are turned off (`desktop6`, with the `unvirtualizedResources` capability), so the `RunOnce` entry reaches Explorer and the data folder is the real `%LOCALAPPDATA%\SecondShell`, as in the portable build (the driver's startup came later: Starting the driver). Verified on this PC (layout registered in Developer Mode): the MCP server's alias started the packaged host, the `RunOnce` entry with the driver's alias started the driver in the child session, and a sequence ran. `unvirtualizedResources` is a restricted capability: the Store would have to approve it.
+- **Icons**: Start and the taskbar draw a package's icon on a plate unless `Square44x44Logo.targetsize-NN_altform-unplated.png` (and `lightunplated`) variants are in its `resources.pri`. `Assets\make_icon.py` draws them; `package.ps1` makes `resources.pri` with `makepri` from the logos and the app's own `SecondShell.pri` (the window's XAML resources, merged in), where it used to copy `SecondShell.pri` alone.
+- **Signing and installing** (as unpaint does it): `Packaging\key.pfx` is the self-signed `CN=Axodox` certificate (RSA 3072, SHA-256, valid ten years), password-protected; it is ignored by git and kept on the signing PC (unpaint commits its `key.pfx`; that is the owner's call), and its password is the `SECONDSHELL_CERT_PW` environment variable (a secret in CI). `Packaging\New-SigningKey.ps1` creates it (the subject must stay `CN=Axodox`, to match the manifest's `Publisher`) and prints its base64 for the CI secret `SECONDSHELL_CERT_PFX`. `package.ps1` signs the binaries, the packages and the bundle with it (`signtool /f`), timestamped by DigiCert, and puts `SecondShell.cer` and `Install.ps1` next to them (also in `Packaging`). `Install.ps1` trusts the certificate in `Cert:\LocalMachine\TrustedPeople` once per PC (one administrator prompt), then installs the bundle, or this PC's package, for the user (`Add-AppxPackage`); later versions install without the prompt. Until a trusted certificate replaces it, that one elevation stays.
+- **Microsoft Store** (`Packaging\Store.md`): the manifest's identity is filled in by `package.ps1` (`Name`, `Publisher`, `PublisherDisplayName`); given the identity Partner Center reserves (`-StoreName`, `-StorePublisher`, `-StorePublisherDisplayName`, or the AppVeyor variables `SECONDSHELL_STORE_*`), it also makes `artifacts\store\SecondShell-<version>.msixupload`: the same packages with that identity, unsigned, versioned `<version>.0`, with their symbols (`.appxsym`). The certification kit passes (2026-11-11), with the application count (three, one per alias) and blocked executables (S mode only) failing without failing it. `unvirtualizedResources` is meant for games and external-location packages, so the Store may refuse it; `Store.md` has the justification and the fallbacks.
 
 MSIX-specific behaviour to handle (as designed; settled by the above):
 
@@ -550,13 +594,21 @@ MSIX-specific behaviour to handle (as designed; settled by the above):
 - **Registry redirection**: HKCU writes are redirected as well, so a `RunOnce` entry written from inside the package may be invisible to Explorer (see Starting the driver).
 - **Elevated setup**: it is not yet verified that enabling child sessions works from inside the package context. If it doesn't, the setup step is run outside the package context.
 
+### CI (GitHub Actions, AppVeyor)
+
+As unpaint's: on every push the CI runs `ci.ps1` (image/runner with Visual Studio 2022): Release for x64 and ARM64 and `package.ps1`, signed and timestamped; the unit tests run locally (`build.ps1`), as they take long there (and crashed the test host there once, 2026-11-11, which they do not here). Builds are versioned `1.0.<build>.0` with the CI run number (`ci.ps1` passes the build number to the binaries), so each build installs over the last; files and tags are named `1.0.<build>`. Two CIs run the same scripts: `.github\workflows\build.yml` (GitHub Actions, `windows-2022`) and `appveyor.yml` (AppVeyor, project `axodox/secondshell`); `ci.ps1` reads the run number and branch from whichever is set (`GITHUB_RUN_NUMBER`/`GITHUB_REF_NAME` or `APPVEYOR_*`). Their run numbers are independent counters, so running both in parallel produces different version numbers.
+
+- **Signing**: the repository's secrets `SECONDSHELL_CERT_PFX` (`Packaging\key.pfx`, base64) and `SECONDSHELL_CERT_PW` (GitHub Actions secrets, or AppVeyor secure variables); `ci.ps1` writes the key to `Packaging\key.pfx` for the build and deletes it after.
+- **Axodox.Common prereleases**: `build.ps1` restores from nuget.org and from axodox-common's AppVeyor project feed (`https://ci.appveyor.com/nuget/axodox-common-y9xf835cfw51`), which is public, so no credentials are needed, in either CI or locally. axodox-common builds every branch: `main` deploys to nuget.org, other branches make `1.0.<build>-<branch>` prereleases, which AppVeyor publishes to its project feed as package artifacts, for internal use of unfinished versions (SecondShell uses `1.0.125-named-pipe-messaging`). The account feed should list them too, but the build worker's registered account feed did not find the package (2026-11-11).
+- **Releases**: every build is published as a GitHub release, with the bundle, the zips, `SecondShell.appinstaller`, `SecondShell.cer` and `Install.ps1` (`ci.ps1` gathers them in `artifacts\release`). master's builds are releases tagged `v1.0.<build>` (not prereleases, so the `.appinstaller` file's `latest/download` address finds them); other branches' are prereleases tagged `v1.0.<build>-<branch>`, for testing unfinished work (as unpaint's builds are). `ci.ps1` emits the tag and kind (`release` or `prerelease`) as GitHub Actions step outputs (`build.yml` creates the release with `gh release create`), or as AppVeyor build variables `SECONDSHELL_RELEASE_TAG`/`SECONDSHELL_RELEASE_KIND` (which pick its deployment). GitHub Actions uses the workflow's built-in `GITHUB_TOKEN` (`contents: write`); AppVeyor uses a fine-grained token encrypted for the axodox account.
+
 ### Build differences in code
 
 The differences are kept behind one abstraction in `SecondShell.Common.dll`, selected at startup by whether the process has package identity (`GetCurrentPackageFullName`):
 
 | | Portable | MSIX |
 |---|---|---|
-| Driver startup | `RunOnce` entry (HKCU) with the absolute path of `SecondShell.Driver.exe` | `RunOnce` entry with the `SecondShell.Driver.exe` alias (registry virtualization off) |
+| Driver startup | Sign-in task, or `RunOnce` entry (HKCU) with the absolute path of `SecondShell.Driver.exe` | The package's startup task (or the sign-in task, Settings); `RunOnce` entry with the `SecondShell.Driver.exe` alias if neither (registry virtualization off) |
 | Data and capture folder | `%LOCALAPPDATA%\SecondShell` | The same (file system virtualization off) |
 | MCP server path written into AI client configs | Absolute path of `SecondShell.Mcp.exe` | Full path of the `SecondShell.Mcp.exe` alias |
 | Start menu entry | None (users can create a shortcut themselves) | Provided by the package |
@@ -569,12 +621,15 @@ The SecondShell window has an **"Add to AI apps"** page. It lists the supported 
 
 - **Never overwrite the user's configuration.** Read the existing file, add or update only the `secondshell` entry, keep everything else (including formatting where possible), and write a backup (`<file>.bak`) first.
 - **Use the client's own command-line tool where the file is the client's own business**: Claude Code rewrites `~/.claude.json` while it runs, so SecondShell uses `claude mcp add` / `remove` there. Elsewhere SecondShell edits the file itself, as text: only its entry changes, and the file's order, formatting and comments (JSONC) stay, which `code --add-mcp` cannot undo anyway.
-- **One entry**: an entry under another name that runs a `SecondShell.Mcp.exe` counts as SecondShell's, and is updated rather than added twice; updating it changes only its `command`, keeping its other settings (e.g. `env`). A file that cannot be read or parsed is left alone and shown as such.
+- **One entry**: an entry under another name that runs a `SecondShell.Mcp.exe` (directly, or through `cmd /c`) counts as SecondShell's, and is updated rather than added twice; updating it changes only its `command` and `args`, keeping its other settings (e.g. `env`). A file that cannot be read or parsed is left alone and shown as such.
 - **Show what will change** before writing, and say whether the client needs a restart to pick it up.
 - **Keep entries current**: the checks on every start detect entries that point at an old location (portable build moved) and offer to update them.
 - **Uninstall removes all entries** that SecondShell added.
 
-The entry runs the MCP server, with the path from Build differences in code and no arguments.
+The entry runs the MCP server (`McpLaunch`):
+
+- **Portable**: the executable's full path, with no arguments.
+- **Packaged**: `cmd` with `/c SecondShell.Mcp.exe`. cmd finds the App Execution Alias on PATH (`%LOCALAPPDATA%\Microsoft\WindowsApps`), whose path stays the same across updates, unlike the versioned install folder (`C:\Program Files\WindowsApps\Axodox.SecondShell_<version>_<platform>__<hash>`); and some tools cannot start an alias directly, since it is a reparse point rather than an ordinary file.
 
 ### Supported clients
 

@@ -22,8 +22,10 @@ namespace winrt::SecondShell::implementation
 
     void OnChanged(const Windows::Foundation::IInspectable& sender, const Microsoft::UI::Xaml::Controls::SelectionChangedEventArgs& eventArgs);
     void OnInlineLimitChanged(const Microsoft::UI::Xaml::Controls::NumberBox& sender, const Microsoft::UI::Xaml::Controls::NumberBoxValueChangedEventArgs& eventArgs);
+    void OnNumberChanged(const Microsoft::UI::Xaml::Controls::NumberBox& sender, const Microsoft::UI::Xaml::Controls::NumberBoxValueChangedEventArgs& eventArgs);
     void OnWorkWhileLockedToggled(const Windows::Foundation::IInspectable& sender, const Microsoft::UI::Xaml::RoutedEventArgs& eventArgs);
     void OnOpenCaptureFolderClick(const Windows::Foundation::IInspectable& sender, const Microsoft::UI::Xaml::RoutedEventArgs& eventArgs);
+    void OnOpenOutputFolderClick(const Windows::Foundation::IInspectable& sender, const Microsoft::UI::Xaml::RoutedEventArgs& eventArgs);
     void OnForgetPasswordClick(const Windows::Foundation::IInspectable& sender, const Microsoft::UI::Xaml::RoutedEventArgs& eventArgs);
     void OnSetupClick(const Windows::Foundation::IInspectable& sender, const Microsoft::UI::Xaml::RoutedEventArgs& eventArgs);
     void OnSmoothViewToggled(const Windows::Foundation::IInspectable& sender, const Microsoft::UI::Xaml::RoutedEventArgs& eventArgs);
@@ -53,6 +55,7 @@ namespace winrt::SecondShell::implementation
 
     //The elevated setup, then the setup shown as it is.
     fire_and_forget RunSetup(::SecondShell::Setup::SetupRequest request);
+    fire_and_forget OfferRestart();
 
     //Asks what to remove, removes it, and says what it did (Design.md, Uninstall).
     fire_and_forget Uninstall();

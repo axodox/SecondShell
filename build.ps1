@@ -7,6 +7,7 @@ param(
   [string[]]$Configurations = @("Debug"),
   [string[]]$Platforms = @("x64"),
   [switch]$SkipTests,
+  [string]$Targets = "",  #solution targets to build instead of all, e.g. "SecondShell;SecondShell_Mcp;SecondShell_Driver"
   [switch]$SessionTests
 )
 
@@ -28,7 +29,11 @@ $vstest = Join-Path $visualStudio "Common7\IDE\Extensions\TestPlatform\vstest.co
 
 #Packages
 Write-Host "Restoring packages..." -ForegroundColor Magenta
-& $nuget restore (Join-Path $root "Build\packages.config") -PackagesDirectory (Join-Path $root "packages") -Source https://api.nuget.org/v3/index.json -NonInteractive -Verbosity quiet
+#nuget.org, and axodox-common's AppVeyor project feed (public), which has the Axodox.Common prereleases built from its
+#branches (Design.md, CI)
+$sources = @("https://api.nuget.org/v3/index.json", "https://ci.appveyor.com/nuget/axodox-common-y9xf835cfw51")
+$sourceArguments = $sources | ForEach-Object { "-Source"; $_ }
+& $nuget restore (Join-Path $root "Build\packages.config") -PackagesDirectory (Join-Path $root "packages") @sourceArguments -NonInteractive -Verbosity quiet
 if ($LASTEXITCODE -ne 0) { throw "Package restore failed." }
 
 #Build
@@ -38,7 +43,9 @@ foreach ($platform in $Platforms)
   {
     Write-Host "Building $configuration $platform..." -ForegroundColor Magenta
     #The 64-bit compilers for every platform, also for ARM64, whose default is the 32-bit ones
-    & $msbuild (Join-Path $root "SecondShell.sln") -p:Configuration=$configuration -p:Platform=$platform -p:PreferredToolArchitecture=x64 -m -v:m -nologo
+    #An array also with one item: Windows PowerShell would splat a lone string character by character
+    [string[]]$targetArguments = @(); if ($Targets) { $targetArguments += "-t:$Targets" }
+    & $msbuild (Join-Path $root "SecondShell.sln") @targetArguments -p:Configuration=$configuration -p:Platform=$platform -p:PreferredToolArchitecture=x64 -m -v:m -nologo
     if ($LASTEXITCODE -ne 0) { throw "Building $configuration $platform failed." }
   }
 }
