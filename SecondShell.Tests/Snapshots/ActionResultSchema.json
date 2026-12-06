@@ -14,10 +14,16 @@
             "SetupRequired",
             "InputUnavailable"
           ],
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "message": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "status": {
           "enum": [
@@ -51,11 +57,15 @@
             "SetupRequired",
             "InputUnavailable"
           ],
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "image": {
           "properties": {
             "data": {
+              "contentEncoding": "base64",
               "type": "string"
             },
             "format": {
@@ -69,7 +79,10 @@
               "type": "number"
             },
             "path": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "scale": {
               "description": "Image pixels per session pixel: divide image coordinates by it to get session pixels.",
@@ -82,7 +95,10 @@
           "type": "object"
         },
         "message": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "status": {
           "enum": [
@@ -119,17 +135,29 @@
             "SetupRequired",
             "InputUnavailable"
           ],
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "exitCode": {
-          "type": "number"
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "message": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "outputFile": {
           "description": "Where the output goes; past its size limit it continues in the same name with .2, .3 before .log.",
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "pid": {
           "type": "number"
@@ -143,16 +171,28 @@
           "type": "string"
         },
         "stderr": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "stderrTruncated": {
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "stdout": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "stdoutTruncated": {
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "type": {
           "const": "Process",
@@ -178,16 +218,25 @@
             "SetupRequired",
             "InputUnavailable"
           ],
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "message": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "processes": {
           "items": {
             "properties": {
               "cpuPercent": {
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
               "memoryBytes": {
                 "type": "number"
@@ -199,7 +248,10 @@
                 "type": "number"
               },
               "path": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "pid": {
                 "type": "number"
@@ -241,10 +293,16 @@
             "SetupRequired",
             "InputUnavailable"
           ],
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "exitCode": {
-          "type": "number"
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "from": {
           "description": "The offset of the text.",
@@ -254,7 +312,10 @@
           "type": "boolean"
         },
         "message": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "next": {
           "description": "The offset after the text: from of the next read.",
@@ -276,7 +337,10 @@
         },
         "truncated": {
           "description": "More output follows before next; read on from next.",
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "type": {
           "const": "ProcessOutput",
@@ -302,10 +366,16 @@
             "SetupRequired",
             "InputUnavailable"
           ],
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "message": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "status": {
           "enum": [
@@ -388,17 +458,26 @@
             },
             "name": {
               "description": "raw: a registered clipboard format name, a standard one such as CF_UNICODETEXT, or a format number.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "path": {
               "description": "image: an image file (PNG, JPEG, BMP, ...) to put on the clipboard instead of data.",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
             "format"
           ],
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "error": {
           "enum": [
@@ -411,7 +490,10 @@
             "SetupRequired",
             "InputUnavailable"
           ],
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "formats": {
           "items": {
@@ -422,6 +504,7 @@
         "image": {
           "properties": {
             "data": {
+              "contentEncoding": "base64",
               "type": "string"
             },
             "format": {
@@ -435,7 +518,10 @@
               "type": "number"
             },
             "path": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "scale": {
               "description": "Image pixels per session pixel: divide image coordinates by it to get session pixels.",
@@ -445,10 +531,16 @@
               "type": "number"
             }
           },
-          "type": "object"
+          "type": [
+            "object",
+            "null"
+          ]
         },
         "message": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "status": {
           "enum": [

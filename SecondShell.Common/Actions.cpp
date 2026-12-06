@@ -116,7 +116,7 @@ namespace SecondShell::Actions
     {
       { &MouseMoveAction::X, "x", { .is_required = true, .schema = { .description = _x, .minimum = 0 } } },
       { &MouseMoveAction::Y, "y", { .is_required = true, .schema = { .description = _y, .minimum = 0 } } },
-      { &MouseMoveAction::Duration, "duration", { .is_required = false, .schema = { .description = _duration, .minimum = 0 } } },
+      { &MouseMoveAction::Duration, "duration", { .is_required = false, .schema = { .description = _duration, .value = { .minimum = 0 } } } },
       { &MouseMoveAction::Async, "async", { .is_required = false, .schema = { .description = _async } } }
     });
 
@@ -129,9 +129,9 @@ namespace SecondShell::Actions
     { .name = "Mouse.Click", .description = "Clicks a mouse button; with x and y the cursor first moves there instantly. For Ctrl+click and the like, hold the key with Keyboard.Press around it and let go with Keyboard.Release; for a triple click, Mouse.DoubleClick then Mouse.Click." },
     {
       { &MouseClickAction::Button, "button", { .is_required = false, .schema = { .description = "Left (default), Right or Middle." } } },
-      { &MouseClickAction::X, "x", { .is_required = false, .schema = { .description = _x, .minimum = 0 } } },
-      { &MouseClickAction::Y, "y", { .is_required = false, .schema = { .description = _y, .minimum = 0 } } },
-      { &MouseClickAction::Duration, "duration", { .is_required = false, .schema = { .description = "Milliseconds to hold the button, for a long press.", .minimum = 0 } } },
+      { &MouseClickAction::X, "x", { .is_required = false, .schema = { .description = _x, .value = { .minimum = 0 } } } },
+      { &MouseClickAction::Y, "y", { .is_required = false, .schema = { .description = _y, .value = { .minimum = 0 } } } },
+      { &MouseClickAction::Duration, "duration", { .is_required = false, .schema = { .description = "Milliseconds to hold the button, for a long press.", .value = { .minimum = 0 } } } },
       { &MouseClickAction::Async, "async", { .is_required = false, .schema = { .description = _async } } }
     });
 
@@ -144,8 +144,8 @@ namespace SecondShell::Actions
     { .name = "Mouse.DoubleClick", .description = "Double-clicks a mouse button; with x and y the cursor first moves there instantly." },
     {
       { &MouseDoubleClickAction::Button, "button", { .is_required = false, .schema = { .description = "Left (default), Right or Middle." } } },
-      { &MouseDoubleClickAction::X, "x", { .is_required = false, .schema = { .description = _x, .minimum = 0 } } },
-      { &MouseDoubleClickAction::Y, "y", { .is_required = false, .schema = { .description = _y, .minimum = 0 } } }
+      { &MouseDoubleClickAction::X, "x", { .is_required = false, .schema = { .description = _x, .value = { .minimum = 0 } } } },
+      { &MouseDoubleClickAction::Y, "y", { .is_required = false, .schema = { .description = _y, .value = { .minimum = 0 } } } }
     });
 
   json_object_descriptor<MouseWheelAction> MouseWheelAction::json_description = describe_json_object<MouseWheelAction, Action>(
@@ -153,8 +153,8 @@ namespace SecondShell::Actions
     {
       { &MouseWheelAction::Delta, "delta", { .is_required = true, .schema = { .description = "Notches, may be fractional. Vertical: positive scrolls up. Horizontal: positive scrolls right." } } },
       { &MouseWheelAction::Axis, "axis", { .is_required = false, .schema = { .description = "Vertical (default) or Horizontal." } } },
-      { &MouseWheelAction::X, "x", { .is_required = false, .schema = { .description = _x, .minimum = 0 } } },
-      { &MouseWheelAction::Y, "y", { .is_required = false, .schema = { .description = _y, .minimum = 0 } } }
+      { &MouseWheelAction::X, "x", { .is_required = false, .schema = { .description = _x, .value = { .minimum = 0 } } } },
+      { &MouseWheelAction::Y, "y", { .is_required = false, .schema = { .description = _y, .value = { .minimum = 0 } } } }
     });
 
   json_object_descriptor<MousePressAction> MousePressAction::json_description = describe_json_object<MousePressAction, Action>(
@@ -202,7 +202,7 @@ namespace SecondShell::Actions
       { &TouchMoveAction::Id, "id", { .is_required = true, .schema = { .description = "The touch point to move.", .minimum = 0 } } },
       { &TouchMoveAction::X, "x", { .is_required = true, .schema = { .description = _x, .minimum = 0 } } },
       { &TouchMoveAction::Y, "y", { .is_required = true, .schema = { .description = _y, .minimum = 0 } } },
-      { &TouchMoveAction::Duration, "duration", { .is_required = false, .schema = { .description = _duration, .minimum = 0 } } },
+      { &TouchMoveAction::Duration, "duration", { .is_required = false, .schema = { .description = _duration, .value = { .minimum = 0 } } } },
       { &TouchMoveAction::Async, "async", { .is_required = false, .schema = { .description = _async } } }
     });
 
@@ -221,12 +221,12 @@ namespace SecondShell::Actions
     {
       { &PenMoveAction::X, "x", { .is_required = true, .schema = { .description = _x, .minimum = 0 } } },
       { &PenMoveAction::Y, "y", { .is_required = true, .schema = { .description = _y, .minimum = 0 } } },
-      { &PenMoveAction::Duration, "duration", { .is_required = false, .schema = { .description = _duration, .minimum = 0 } } },
+      { &PenMoveAction::Duration, "duration", { .is_required = false, .schema = { .description = _duration, .value = { .minimum = 0 } } } },
       { &PenMoveAction::Async, "async", { .is_required = false, .schema = { .description = _async } } },
-      { &PenMoveAction::Pressure, "pressure", { .is_required = false, .schema = { .description = _pressure, .minimum = 0, .maximum = 1 } } },
-      { &PenMoveAction::TiltX, "tiltX", { .is_required = false, .schema = { .description = _tiltX, .minimum = -90, .maximum = 90 } } },
-      { &PenMoveAction::TiltY, "tiltY", { .is_required = false, .schema = { .description = _tiltY, .minimum = -90, .maximum = 90 } } },
-      { &PenMoveAction::Rotation, "rotation", { .is_required = false, .schema = { .description = _rotation, .minimum = 0, .maximum = 359 } } }
+      { &PenMoveAction::Pressure, "pressure", { .is_required = false, .schema = { .description = _pressure, .value = { .minimum = 0, .maximum = 1 } } } },
+      { &PenMoveAction::TiltX, "tiltX", { .is_required = false, .schema = { .description = _tiltX, .value = { .minimum = -90, .maximum = 90 } } } },
+      { &PenMoveAction::TiltY, "tiltY", { .is_required = false, .schema = { .description = _tiltY, .value = { .minimum = -90, .maximum = 90 } } } },
+      { &PenMoveAction::Rotation, "rotation", { .is_required = false, .schema = { .description = _rotation, .value = { .minimum = 0, .maximum = 359 } } } }
     });
 
   bool PenMoveAction::IsAsync() const
@@ -237,12 +237,12 @@ namespace SecondShell::Actions
   json_object_descriptor<PenPressAction> PenPressAction::json_description = describe_json_object<PenPressAction, Action>(
     { .name = "Pen.Press", .description = "Touches the screen with the pen where it hovers, or at (x, y), and keeps it there until Pen.Release." },
     {
-      { &PenPressAction::X, "x", { .is_required = false, .schema = { .description = _x, .minimum = 0 } } },
-      { &PenPressAction::Y, "y", { .is_required = false, .schema = { .description = _y, .minimum = 0 } } },
-      { &PenPressAction::Pressure, "pressure", { .is_required = false, .schema = { .description = _pressure, .minimum = 0, .maximum = 1 } } },
-      { &PenPressAction::TiltX, "tiltX", { .is_required = false, .schema = { .description = _tiltX, .minimum = -90, .maximum = 90 } } },
-      { &PenPressAction::TiltY, "tiltY", { .is_required = false, .schema = { .description = _tiltY, .minimum = -90, .maximum = 90 } } },
-      { &PenPressAction::Rotation, "rotation", { .is_required = false, .schema = { .description = _rotation, .minimum = 0, .maximum = 359 } } },
+      { &PenPressAction::X, "x", { .is_required = false, .schema = { .description = _x, .value = { .minimum = 0 } } } },
+      { &PenPressAction::Y, "y", { .is_required = false, .schema = { .description = _y, .value = { .minimum = 0 } } } },
+      { &PenPressAction::Pressure, "pressure", { .is_required = false, .schema = { .description = _pressure, .value = { .minimum = 0, .maximum = 1 } } } },
+      { &PenPressAction::TiltX, "tiltX", { .is_required = false, .schema = { .description = _tiltX, .value = { .minimum = -90, .maximum = 90 } } } },
+      { &PenPressAction::TiltY, "tiltY", { .is_required = false, .schema = { .description = _tiltY, .value = { .minimum = -90, .maximum = 90 } } } },
+      { &PenPressAction::Rotation, "rotation", { .is_required = false, .schema = { .description = _rotation, .value = { .minimum = 0, .maximum = 359 } } } },
       { &PenPressAction::Barrel, "barrel", { .is_required = false, .schema = { .description = _barrel } } },
       { &PenPressAction::Eraser, "eraser", { .is_required = false, .schema = { .description = _eraser } } }
     });
@@ -255,7 +255,7 @@ namespace SecondShell::Actions
     {
       { &PenTapAction::X, "x", { .is_required = true, .schema = { .description = _x, .minimum = 0 } } },
       { &PenTapAction::Y, "y", { .is_required = true, .schema = { .description = _y, .minimum = 0 } } },
-      { &PenTapAction::Pressure, "pressure", { .is_required = false, .schema = { .description = _pressure, .minimum = 0, .maximum = 1 } } },
+      { &PenTapAction::Pressure, "pressure", { .is_required = false, .schema = { .description = _pressure, .value = { .minimum = 0, .maximum = 1 } } } },
       { &PenTapAction::Barrel, "barrel", { .is_required = false, .schema = { .description = _barrel } } },
       { &PenTapAction::Eraser, "eraser", { .is_required = false, .schema = { .description = _eraser } } }
     });
@@ -269,7 +269,7 @@ namespace SecondShell::Actions
     { .name = "Keyboard.Type", .description = "Types text as Unicode characters, independent of the keyboard layout. \\n is typed as Enter and \\t as Tab; use Keyboard.Tap for other keys." },
     {
       { &KeyboardTypeAction::Text, "text", { .is_required = true } },
-      { &KeyboardTypeAction::Pause, "pause", { .is_required = false, .schema = { .description = "Milliseconds between keystrokes.", .minimum = 0 } } },
+      { &KeyboardTypeAction::Pause, "pause", { .is_required = false, .schema = { .description = "Milliseconds between keystrokes.", .value = { .minimum = 0 } } } },
       { &KeyboardTypeAction::Sensitive, "sensitive", { .is_required = false, .schema = { .description = "Hide the text from the action log and the on-screen visualization, e.g. for passwords." } } }
     });
 
@@ -308,7 +308,7 @@ namespace SecondShell::Actions
       { &CaptureWindowAction::Window, "window", { .is_required = false, .schema = { .description = _window } } },
       { &CaptureWindowAction::Title, "title", { .is_required = false, .schema = { .description = _windowTitle } } },
       { &CaptureWindowAction::ProcessName, "processName", { .is_required = false, .schema = { .description = _windowProcessName } } },
-      { &CaptureWindowAction::ProcessId, "pid", { .is_required = false, .schema = { .description = _windowProcessId, .minimum = 0 } } }
+      { &CaptureWindowAction::ProcessId, "pid", { .is_required = false, .schema = { .description = _windowProcessId, .value = { .minimum = 0 } } } }
     });
 
   WindowQuery CaptureWindowAction::Query() const
@@ -334,8 +334,8 @@ namespace SecondShell::Actions
     { .name = "Capture.WaitForText", .description = "Waits until the text appears on the screen, found with UI Automation and OCR (forgiving small misreads, also across line breaks), so it may not be 100% accurate." },
     {
       { &CaptureWaitForTextAction::Text, "text", { .is_required = true } },
-      { &CaptureWaitForTextAction::Interval, "interval", { .is_required = false, .schema = { .description = "Milliseconds between checks, default 250.", .minimum = 1 } } },
-      { &CaptureWaitForTextAction::Timeout, "timeout", { .is_required = false, .schema = { .description = _timeout, .minimum = 0 } } }
+      { &CaptureWaitForTextAction::Interval, "interval", { .is_required = false, .schema = { .description = "Milliseconds between checks, default 250.", .value = { .minimum = 1 } } } },
+      { &CaptureWaitForTextAction::Timeout, "timeout", { .is_required = false, .schema = { .description = _timeout, .value = { .minimum = 0 } } } }
     });
 
   optional<milliseconds> CaptureWaitForTextAction::WaitTimeout() const
@@ -346,14 +346,14 @@ namespace SecondShell::Actions
   json_object_descriptor<CaptureWaitForStableAction> CaptureWaitForStableAction::json_description = describe_json_object<CaptureWaitForStableAction, Action>(
     { .name = "Capture.WaitForStable", .description = "Waits until the screen stops changing; use it instead of a fixed Control.Wait after an action whose effect takes an unknown time. Animations such as a blinking caret keep the screen changing, so limit the check to a window or region." },
     {
-      { &CaptureWaitForStableAction::Stable, "stable", { .is_required = false, .schema = { .description = "Milliseconds the screen must stay the same, default 500.", .minimum = 1 } } },
+      { &CaptureWaitForStableAction::Stable, "stable", { .is_required = false, .schema = { .description = "Milliseconds the screen must stay the same, default 500.", .value = { .minimum = 1 } } } },
       { &CaptureWaitForStableAction::Window, "window", { .is_required = false, .schema = { .description = "Only check this window." } } },
-      { &CaptureWaitForStableAction::X, "x", { .is_required = false, .schema = { .description = "Only check this region: left edge in session pixels.", .minimum = 0 } } },
-      { &CaptureWaitForStableAction::Y, "y", { .is_required = false, .schema = { .description = "Only check this region: top edge in session pixels.", .minimum = 0 } } },
-      { &CaptureWaitForStableAction::Width, "width", { .is_required = false, .schema = { .description = "Only check this region: width in session pixels.", .minimum = 1 } } },
-      { &CaptureWaitForStableAction::Height, "height", { .is_required = false, .schema = { .description = "Only check this region: height in session pixels.", .minimum = 1 } } },
-      { &CaptureWaitForStableAction::Interval, "interval", { .is_required = false, .schema = { .description = "Milliseconds between checks, default 100.", .minimum = 1 } } },
-      { &CaptureWaitForStableAction::Timeout, "timeout", { .is_required = false, .schema = { .description = _timeout, .minimum = 0 } } }
+      { &CaptureWaitForStableAction::X, "x", { .is_required = false, .schema = { .description = "Only check this region: left edge in session pixels.", .value = { .minimum = 0 } } } },
+      { &CaptureWaitForStableAction::Y, "y", { .is_required = false, .schema = { .description = "Only check this region: top edge in session pixels.", .value = { .minimum = 0 } } } },
+      { &CaptureWaitForStableAction::Width, "width", { .is_required = false, .schema = { .description = "Only check this region: width in session pixels.", .value = { .minimum = 1 } } } },
+      { &CaptureWaitForStableAction::Height, "height", { .is_required = false, .schema = { .description = "Only check this region: height in session pixels.", .value = { .minimum = 1 } } } },
+      { &CaptureWaitForStableAction::Interval, "interval", { .is_required = false, .schema = { .description = "Milliseconds between checks, default 100.", .value = { .minimum = 1 } } } },
+      { &CaptureWaitForStableAction::Timeout, "timeout", { .is_required = false, .schema = { .description = _timeout, .value = { .minimum = 0 } } } }
     });
 
   optional<milliseconds> CaptureWaitForStableAction::WaitTimeout() const
@@ -375,7 +375,7 @@ namespace SecondShell::Actions
       { &WindowTargetAction::Window, "window", { .is_required = false, .schema = { .description = _window } } },
       { &WindowTargetAction::Title, "title", { .is_required = false, .schema = { .description = _windowTitle } } },
       { &WindowTargetAction::ProcessName, "processName", { .is_required = false, .schema = { .description = _windowProcessName } } },
-      { &WindowTargetAction::ProcessId, "pid", { .is_required = false, .schema = { .description = _windowProcessId, .minimum = 0 } } }
+      { &WindowTargetAction::ProcessId, "pid", { .is_required = false, .schema = { .description = _windowProcessId, .value = { .minimum = 0 } } } }
     });
 
   WindowQuery WindowTargetAction::Query() const
@@ -428,7 +428,7 @@ namespace SecondShell::Actions
       { &ProcessRunAction::WorkingDirectory, "workingDirectory", { .is_required = false, .schema = { .description = "Default: the user's profile folder." } } },
       { &ProcessRunAction::Async, "async", { .is_required = false, .schema = { .description = "Start the program as Explorer would (console programs get a window, nothing is redirected) and return its process ID at once; Control.Join does not wait for it, Process.WaitForProcess does." } } },
       { &ProcessRunAction::Output, "output", { .is_required = false, .schema = { .description = "With async: collect the program's output, e.g. a server's log, instead of giving it a window, and take input. Process.ReadOutput, Process.WaitForOutput and Process.WriteInput then work with it; the result has the file the output goes to, and the user sees it live in SecondShell." } } },
-      { &ProcessRunAction::Timeout, "timeout", { .is_required = false, .schema = { .description = "Milliseconds to wait for the exit, default 10000; when it expires the sequence stops with a Timeout error and the process keeps running.", .minimum = 0 } } }
+      { &ProcessRunAction::Timeout, "timeout", { .is_required = false, .schema = { .description = "Milliseconds to wait for the exit, default 10000; when it expires the sequence stops with a Timeout error and the process keeps running.", .value = { .minimum = 0 } } } }
     });
 
   optional<milliseconds> ProcessRunAction::WaitTimeout() const
@@ -446,9 +446,9 @@ namespace SecondShell::Actions
     { .name = "Process.ReadOutput", .description = "Reads the output of a process started with output (both streams, as they arrived): by default its last 50 lines. With from, the output from that offset on, e.g. next of the previous read, to follow it. Also tells whether it still runs, and its exit code." },
     {
       { &ProcessReadOutputAction::ProcessId, "pid", { .is_required = true, .schema = { .description = _processId } } },
-      { &ProcessReadOutputAction::Tail, "tail", { .is_required = false, .schema = { .description = "The last this many lines.", .minimum = 1 } } },
-      { &ProcessReadOutputAction::From, "from", { .is_required = false, .schema = { .description = "An offset, as next of an earlier result returned; 0 is the start. Older output than the recent part kept in memory is read from its files.", .minimum = 0 } } },
-      { &ProcessReadOutputAction::MaxBytes, "maxBytes", { .is_required = false, .schema = { .description = "Most bytes to return, default 16384; more follows from next.", .minimum = 1, .maximum = 1048576 } } }
+      { &ProcessReadOutputAction::Tail, "tail", { .is_required = false, .schema = { .description = "The last this many lines.", .value = { .minimum = 1 } } } },
+      { &ProcessReadOutputAction::From, "from", { .is_required = false, .schema = { .description = "An offset, as next of an earlier result returned; 0 is the start. Older output than the recent part kept in memory is read from its files.", .value = { .minimum = 0 } } } },
+      { &ProcessReadOutputAction::MaxBytes, "maxBytes", { .is_required = false, .schema = { .description = "Most bytes to return, default 16384; more follows from next.", .value = { .minimum = 1, .maximum = 1048576 } } } }
     });
 
   expected<> ProcessReadOutputAction::Validate() const
@@ -462,8 +462,8 @@ namespace SecondShell::Actions
     {
       { &ProcessWaitForOutputAction::ProcessId, "pid", { .is_required = true, .schema = { .description = _processId } } },
       { &ProcessWaitForOutputAction::Text, "text", { .is_required = true, .schema = { .description = "Found ignoring case." } } },
-      { &ProcessWaitForOutputAction::From, "from", { .is_required = false, .schema = { .description = "Only look at output from this offset on; default 0: also what was written before the wait, as far as it is kept in memory.", .minimum = 0 } } },
-      { &ProcessWaitForOutputAction::Timeout, "timeout", { .is_required = false, .schema = { .description = _timeout, .minimum = 0 } } }
+      { &ProcessWaitForOutputAction::From, "from", { .is_required = false, .schema = { .description = "Only look at output from this offset on; default 0: also what was written before the wait, as far as it is kept in memory.", .value = { .minimum = 0 } } } },
+      { &ProcessWaitForOutputAction::Timeout, "timeout", { .is_required = false, .schema = { .description = _timeout, .value = { .minimum = 0 } } } }
     });
 
   optional<milliseconds> ProcessWaitForOutputAction::WaitTimeout() const
@@ -483,7 +483,7 @@ namespace SecondShell::Actions
     { .name = "Process.Stop", .description = "Asks a process to exit gracefully: its windows get a close request, console processes get Ctrl+C. Returns its exit code; use Process.Kill if it does not exit." },
     {
       { &ProcessStopAction::ProcessId, "pid", { .is_required = true, .schema = { .description = _processId } } },
-      { &ProcessStopAction::Timeout, "timeout", { .is_required = false, .schema = { .description = _timeout, .minimum = 0 } } }
+      { &ProcessStopAction::Timeout, "timeout", { .is_required = false, .schema = { .description = _timeout, .value = { .minimum = 0 } } } }
     });
 
   optional<milliseconds> ProcessStopAction::WaitTimeout() const
@@ -502,7 +502,7 @@ namespace SecondShell::Actions
     { .name = "Process.WaitForProcess", .description = "Waits for a process to exit and returns its exit code." },
     {
       { &ProcessWaitForProcessAction::ProcessId, "pid", { .is_required = true, .schema = { .description = _processId } } },
-      { &ProcessWaitForProcessAction::Timeout, "timeout", { .is_required = false, .schema = { .description = _timeout, .minimum = 0 } } }
+      { &ProcessWaitForProcessAction::Timeout, "timeout", { .is_required = false, .schema = { .description = _timeout, .value = { .minimum = 0 } } } }
     });
 
   optional<milliseconds> ProcessWaitForProcessAction::WaitTimeout() const

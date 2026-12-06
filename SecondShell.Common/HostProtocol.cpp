@@ -53,19 +53,19 @@ namespace SecondShell::Protocol
       { &InitializeSessionRequest::Display, "display", { .is_required = false, .schema = { .description = "Display settings; default: the user's setting in SecondShell, 1920x1080 at 100% unless they changed it." } } },
       { &InitializeSessionRequest::Capture, "capture", { .is_required = false, .schema = { .description = "Capture defaults, as Configure-Capture sets them." } } },
       { &InitializeSessionRequest::ExistingSession, "existingSession", { .is_required = false, .schema = { .description = "Required when a child session exists already, e.g. from before a restart: Reset logs it off, closing its applications, and starts a new one. Resume is not supported yet." } } },
-      { &InitializeSessionRequest::Timeout, "timeout", { .is_required = false, .schema = { .description = "Milliseconds to wait for the session; default: the user's sign-in timeout setting, 3 minutes unless they changed it.", .minimum = 0 } } }
+      { &InitializeSessionRequest::Timeout, "timeout", { .is_required = false, .schema = { .description = "Milliseconds to wait for the session; default: the user's sign-in timeout setting, 3 minutes unless they changed it.", .value = { .minimum = 0 } } } }
     });
 
   json_object_descriptor<CheckSessionRequest> CheckSessionRequest::json_description = describe_json_object<CheckSessionRequest>(
     { .name = "session/check", .description = "Returns the state of the session: whether it is ready, its display settings, the driver's process ID, whether the user is at the PC, whether input reaches the session, and who controls it. With waitForControl it first waits until you may send input again, e.g. after the user took control." },
     {
-      { &CheckSessionRequest::WaitForControl, "waitForControl", { .is_required = false, .schema = { .description = "Milliseconds to wait at most until you control the session and input reaches it. Keep it under 50000: AI clients often give up on a tool call after a minute; check again to wait longer.", .minimum = 0 } } }
+      { &CheckSessionRequest::WaitForControl, "waitForControl", { .is_required = false, .schema = { .description = "Milliseconds to wait at most until you control the session and input reaches it. Keep it under 50000: AI clients often give up on a tool call after a minute; check again to wait longer.", .value = { .minimum = 0 } } } }
     });
 
   json_object_descriptor<ShutdownSessionRequest> ShutdownSessionRequest::json_description = describe_json_object<ShutdownSessionRequest>(
     { .name = "session/shutdown", .description = "Logs the session off, closing all its applications." },
     {
-      { &ShutdownSessionRequest::Timeout, "timeout", { .is_required = false, .schema = { .description = "Milliseconds to wait for the session to log off, default 30000.", .minimum = 0 } } }
+      { &ShutdownSessionRequest::Timeout, "timeout", { .is_required = false, .schema = { .description = "Milliseconds to wait for the session to log off, default 30000.", .value = { .minimum = 0 } } } }
     });
 
   json_object_descriptor<RunSequenceResponse> RunSequenceResponse::json_description = describe_json_object<RunSequenceResponse>({
@@ -90,7 +90,7 @@ namespace SecondShell::Protocol
     "The response also tells what changed since your previous call (events, newWindows).",
     {
       { &RunSequenceArguments::Steps, "steps", { .is_required = true, .schema = { .description = "The actions, run in order. Coordinates are session pixels.", .min_items = 1 } } },
-      { &RunSequenceArguments::Timeout, "timeout", { .is_required = false, .schema = { .description = "Milliseconds for the whole sequence, default 60000; it does not extend how long the AI client waits.", .minimum = 0 } } },
+      { &RunSequenceArguments::Timeout, "timeout", { .is_required = false, .schema = { .description = "Milliseconds for the whole sequence, default 60000; it does not extend how long the AI client waits.", .value = { .minimum = 0 } } } },
       { &RunSequenceArguments::Description, "description", { .is_required = false, .schema = { .description = "What the sequence does, in a few words, for the user watching SecondShell, e.g. \"Opening the settings\"." } } }
     });
 
@@ -115,9 +115,9 @@ namespace SecondShell::Protocol
     });
 
   json_object_descriptor<DisplayChange> DisplayChange::json_description = describe_json_object<DisplayChange>({
-    { &DisplayChange::Width, "width", { .is_required = false, .schema = { .description = "Session pixels.", .minimum = 640, .maximum = 8192 } } },
-    { &DisplayChange::Height, "height", { .is_required = false, .schema = { .description = "Session pixels.", .minimum = 480, .maximum = 8192 } } },
-    { &DisplayChange::Scale, "scale", { .is_required = false, .schema = { .description = "Display scaling in percent.", .minimum = 100, .maximum = 500 } } },
+    { &DisplayChange::Width, "width", { .is_required = false, .schema = { .description = "Session pixels.", .value = { .minimum = 640, .maximum = 8192 } } } },
+    { &DisplayChange::Height, "height", { .is_required = false, .schema = { .description = "Session pixels.", .value = { .minimum = 480, .maximum = 8192 } } } },
+    { &DisplayChange::Scale, "scale", { .is_required = false, .schema = { .description = "Display scaling in percent.", .value = { .minimum = 100, .maximum = 500 } } } },
     { &DisplayChange::Orientation, "orientation", { .is_required = false } }
     });
 

@@ -37,10 +37,16 @@
                   "width",
                   "height"
                 ],
-                "type": "object"
+                "type": [
+                  "object",
+                  "null"
+                ]
               }
             },
-            "type": "object"
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "display": {
             "description": "Display settings; default: the user's setting in SecondShell, 1920x1080 at 100% unless they changed it.",
@@ -73,7 +79,10 @@
                 "type": "number"
               }
             },
-            "type": "object"
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "existingSession": {
             "description": "Required when a child session exists already, e.g. from before a restart: Reset logs it off, closing its applications, and starts a new one. Resume is not supported yet.",
@@ -81,12 +90,18 @@
               "Resume",
               "Reset"
             ],
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "timeout": {
             "description": "Milliseconds to wait for the session; default: the user's sign-in timeout setting, 3 minutes unless they changed it.",
             "minimum": 0,
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -176,7 +191,10 @@
                   "Stopped",
                   "User"
                 ],
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "display": {
                 "properties": {
@@ -208,10 +226,16 @@
                     "type": "number"
                   }
                 },
-                "type": "object"
+                "type": [
+                  "object",
+                  "null"
+                ]
               },
               "driverPid": {
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
               "input": {
                 "description": "Whether input actions reach the session. Windows stops all input while the user's own session is locked. Resuming: SecondShell is keeping it unlocked behind the lock screen, and input actions wait the few seconds that takes. Unavailable: until the user signs in again; captures, windows, processes and the clipboard still work.",
@@ -220,17 +244,26 @@
                   "Resuming",
                   "Unavailable"
                 ],
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "isDriverConnected": {
                 "type": "boolean"
               },
               "isUserPresent": {
                 "description": "Whether the user is at the PC: their own Windows session is unlocked on its screen. False: the PC is unattended.",
-                "type": "boolean"
+                "type": [
+                  "boolean",
+                  "null"
+                ]
               },
               "sessionId": {
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
               "state": {
                 "enum": [
@@ -259,7 +292,10 @@
           "waitForControl": {
             "description": "Milliseconds to wait at most until you control the session and input reaches it. Keep it under 50000: AI clients often give up on a tool call after a minute; check again to wait longer.",
             "minimum": 0,
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -349,7 +385,10 @@
                   "Stopped",
                   "User"
                 ],
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "display": {
                 "properties": {
@@ -381,10 +420,16 @@
                     "type": "number"
                   }
                 },
-                "type": "object"
+                "type": [
+                  "object",
+                  "null"
+                ]
               },
               "driverPid": {
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
               "input": {
                 "description": "Whether input actions reach the session. Windows stops all input while the user's own session is locked. Resuming: SecondShell is keeping it unlocked behind the lock screen, and input actions wait the few seconds that takes. Unavailable: until the user signs in again; captures, windows, processes and the clipboard still work.",
@@ -393,17 +438,26 @@
                   "Resuming",
                   "Unavailable"
                 ],
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "isDriverConnected": {
                 "type": "boolean"
               },
               "isUserPresent": {
                 "description": "Whether the user is at the PC: their own Windows session is unlocked on its screen. False: the PC is unattended.",
-                "type": "boolean"
+                "type": [
+                  "boolean",
+                  "null"
+                ]
               },
               "sessionId": {
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
               "state": {
                 "enum": [
@@ -432,7 +486,10 @@
           "timeout": {
             "description": "Milliseconds to wait for the session to log off, default 30000.",
             "minimum": 0,
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -450,7 +507,10 @@
         "properties": {
           "description": {
             "description": "What the sequence does, in a few words, for the user watching SecondShell, e.g. \"Opening the settings\".",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "steps": {
             "description": "The actions, run in order. Coordinates are session pixels.",
@@ -514,12 +574,18 @@
                     },
                     "async": {
                       "description": "Run in parallel with the next actions, until Control.Join.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "duration": {
                       "description": "Milliseconds the input takes; with async it runs in parallel with the next actions.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "x": {
                       "description": "Session pixels from the left edge of the session's desktop.",
@@ -549,7 +615,10 @@
                     },
                     "async": {
                       "description": "Run in parallel with the next actions, until Control.Join.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "button": {
                       "description": "Left (default), Right or Middle.",
@@ -563,17 +632,26 @@
                     "duration": {
                       "description": "Milliseconds to hold the button, for a long press.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "x": {
                       "description": "Session pixels from the left edge of the session's desktop.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "y": {
                       "description": "Session pixels from the top edge of the session's desktop.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -601,12 +679,18 @@
                     "x": {
                       "description": "Session pixels from the left edge of the session's desktop.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "y": {
                       "description": "Session pixels from the top edge of the session's desktop.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -637,12 +721,18 @@
                     "x": {
                       "description": "Session pixels from the left edge of the session's desktop.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "y": {
                       "description": "Session pixels from the top edge of the session's desktop.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -805,12 +895,18 @@
                     },
                     "async": {
                       "description": "Run in parallel with the next actions, until Control.Join.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "duration": {
                       "description": "Milliseconds the input takes; with async it runs in parallel with the next actions.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "id": {
                       "description": "The touch point to move.",
@@ -860,36 +956,54 @@
                     },
                     "async": {
                       "description": "Run in parallel with the next actions, until Control.Join.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "duration": {
                       "description": "Milliseconds the input takes; with async it runs in parallel with the next actions.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "pressure": {
                       "description": "How hard the pen presses, 0..1; default 0.5 when it touches the screen.",
                       "maximum": 1,
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "rotation": {
                       "description": "Degrees the pen is turned clockwise around its axis, 0..359; default 0.",
                       "maximum": 359,
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "tiltX": {
                       "description": "Degrees the pen leans right (positive) or left, -90..90; default 0.",
                       "maximum": 90,
                       "minimum": -90,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "tiltY": {
                       "description": "Degrees the pen leans toward the user (positive) or away, -90..90; default 0.",
                       "maximum": 90,
                       "minimum": -90,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "x": {
                       "description": "Session pixels from the left edge of the session's desktop.",
@@ -919,45 +1033,69 @@
                     },
                     "barrel": {
                       "description": "Holds the pen's barrel button, which applications usually treat as a right click.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "eraser": {
                       "description": "Uses the pen's eraser end instead of its tip.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "pressure": {
                       "description": "How hard the pen presses, 0..1; default 0.5 when it touches the screen.",
                       "maximum": 1,
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "rotation": {
                       "description": "Degrees the pen is turned clockwise around its axis, 0..359; default 0.",
                       "maximum": 359,
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "tiltX": {
                       "description": "Degrees the pen leans right (positive) or left, -90..90; default 0.",
                       "maximum": 90,
                       "minimum": -90,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "tiltY": {
                       "description": "Degrees the pen leans toward the user (positive) or away, -90..90; default 0.",
                       "maximum": 90,
                       "minimum": -90,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "x": {
                       "description": "Session pixels from the left edge of the session's desktop.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "y": {
                       "description": "Session pixels from the top edge of the session's desktop.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -989,17 +1127,26 @@
                     },
                     "barrel": {
                       "description": "Holds the pen's barrel button, which applications usually treat as a right click.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "eraser": {
                       "description": "Uses the pen's eraser end instead of its tip.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "pressure": {
                       "description": "How hard the pen presses, 0..1; default 0.5 when it touches the screen.",
                       "maximum": 1,
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "x": {
                       "description": "Session pixels from the left edge of the session's desktop.",
@@ -1044,11 +1191,17 @@
                     "pause": {
                       "description": "Milliseconds between keystrokes.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "sensitive": {
                       "description": "Hide the text from the action log and the on-screen visualization, e.g. for passwords.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "text": {
                       "type": "string"
@@ -1211,7 +1364,10 @@
                         "Png",
                         "Jpeg"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "output": {
                       "description": "Inline (default): returned as an image in the result. File: saved, the result has the path. Both.",
@@ -1220,11 +1376,17 @@
                         "File",
                         "Both"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "path": {
                       "description": "File path for File and Both; default: a file in the session's capture folder.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "resolution": {
                       "description": "Largest image size: the capture is scaled down to fit, never up; the result reports the scale.",
@@ -1242,11 +1404,17 @@
                         "width",
                         "height"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "tag": {
                       "description": "A label returned with the capture; default: its index in the sequence.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1268,7 +1436,10 @@
                         "Png",
                         "Jpeg"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "output": {
                       "description": "Inline (default): returned as an image in the result. File: saved, the result has the path. Both.",
@@ -1277,20 +1448,32 @@
                         "File",
                         "Both"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "path": {
                       "description": "File path for File and Both; default: a file in the session's capture folder.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "pid": {
                       "description": "Instead of window: the topmost window of this process ID, e.g. from Process.Run.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "processName": {
                       "description": "Instead of window: the topmost window of this process, e.g. \"notepad.exe\" or \"notepad\". With title or pid, all must match.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "resolution": {
                       "description": "Largest image size: the capture is scaled down to fit, never up; the result reports the scale.",
@@ -1308,19 +1491,31 @@
                         "width",
                         "height"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "tag": {
                       "description": "A label returned with the capture; default: its index in the sequence.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "title": {
                       "description": "Instead of window: the topmost window whose title contains this text, ignoring case; dialogs included.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "window": {
                       "description": "A window ID from Window.Enumerate, e.g. \"0x0001A2B4\". IDs change when the application restarts; title, processName and pid find the window instead.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1342,7 +1537,10 @@
                         "Png",
                         "Jpeg"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "height": {
                       "description": "Session pixels.",
@@ -1356,11 +1554,17 @@
                         "File",
                         "Both"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "path": {
                       "description": "File path for File and Both; default: a file in the session's capture folder.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "resolution": {
                       "description": "Largest image size: the capture is scaled down to fit, never up; the result reports the scale.",
@@ -1378,11 +1582,17 @@
                         "width",
                         "height"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "tag": {
                       "description": "A label returned with the capture; default: its index in the sequence.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "width": {
                       "description": "Session pixels.",
@@ -1420,7 +1630,10 @@
                     "interval": {
                       "description": "Milliseconds between checks, default 250.",
                       "minimum": 1,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "text": {
                       "type": "string"
@@ -1428,7 +1641,10 @@
                     "timeout": {
                       "description": "Milliseconds to wait at most, default 10000; when it expires the sequence stops with a Timeout error.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1448,41 +1664,65 @@
                     "height": {
                       "description": "Only check this region: height in session pixels.",
                       "minimum": 1,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "interval": {
                       "description": "Milliseconds between checks, default 100.",
                       "minimum": 1,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "stable": {
                       "description": "Milliseconds the screen must stay the same, default 500.",
                       "minimum": 1,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "timeout": {
                       "description": "Milliseconds to wait at most, default 10000; when it expires the sequence stops with a Timeout error.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "width": {
                       "description": "Only check this region: width in session pixels.",
                       "minimum": 1,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "window": {
                       "description": "Only check this window.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "x": {
                       "description": "Only check this region: left edge in session pixels.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "y": {
                       "description": "Only check this region: top edge in session pixels.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1500,7 +1740,10 @@
                     },
                     "all": {
                       "description": "Also list dialogs and other windows the taskbar does not show, if they have a title.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1519,19 +1762,31 @@
                     "pid": {
                       "description": "Instead of window: the topmost window of this process ID, e.g. from Process.Run.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "processName": {
                       "description": "Instead of window: the topmost window of this process, e.g. \"notepad.exe\" or \"notepad\". With title or pid, all must match.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "title": {
                       "description": "Instead of window: the topmost window whose title contains this text, ignoring case; dialogs included.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "window": {
                       "description": "A window ID from Window.Enumerate, e.g. \"0x0001A2B4\". IDs change when the application restarts; title, processName and pid find the window instead.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1550,19 +1805,31 @@
                     "pid": {
                       "description": "Instead of window: the topmost window of this process ID, e.g. from Process.Run.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "processName": {
                       "description": "Instead of window: the topmost window of this process, e.g. \"notepad.exe\" or \"notepad\". With title or pid, all must match.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "title": {
                       "description": "Instead of window: the topmost window whose title contains this text, ignoring case; dialogs included.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "window": {
                       "description": "A window ID from Window.Enumerate, e.g. \"0x0001A2B4\". IDs change when the application restarts; title, processName and pid find the window instead.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "x": {
                       "description": "Session pixels from the left edge of the session's desktop.",
@@ -1596,15 +1863,24 @@
                     "pid": {
                       "description": "Instead of window: the topmost window of this process ID, e.g. from Process.Run.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "processName": {
                       "description": "Instead of window: the topmost window of this process, e.g. \"notepad.exe\" or \"notepad\". With title or pid, all must match.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "title": {
                       "description": "Instead of window: the topmost window whose title contains this text, ignoring case; dialogs included.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "width": {
                       "description": "Session pixels.",
@@ -1613,7 +1889,10 @@
                     },
                     "window": {
                       "description": "A window ID from Window.Enumerate, e.g. \"0x0001A2B4\". IDs change when the application restarts; title, processName and pid find the window instead.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1634,19 +1913,31 @@
                     "pid": {
                       "description": "Instead of window: the topmost window of this process ID, e.g. from Process.Run.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "processName": {
                       "description": "Instead of window: the topmost window of this process, e.g. \"notepad.exe\" or \"notepad\". With title or pid, all must match.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "title": {
                       "description": "Instead of window: the topmost window whose title contains this text, ignoring case; dialogs included.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "window": {
                       "description": "A window ID from Window.Enumerate, e.g. \"0x0001A2B4\". IDs change when the application restarts; title, processName and pid find the window instead.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1665,19 +1956,31 @@
                     "pid": {
                       "description": "Instead of window: the topmost window of this process ID, e.g. from Process.Run.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "processName": {
                       "description": "Instead of window: the topmost window of this process, e.g. \"notepad.exe\" or \"notepad\". With title or pid, all must match.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "title": {
                       "description": "Instead of window: the topmost window whose title contains this text, ignoring case; dialogs included.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "window": {
                       "description": "A window ID from Window.Enumerate, e.g. \"0x0001A2B4\". IDs change when the application restarts; title, processName and pid find the window instead.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1696,19 +1999,31 @@
                     "pid": {
                       "description": "Instead of window: the topmost window of this process ID, e.g. from Process.Run.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "processName": {
                       "description": "Instead of window: the topmost window of this process, e.g. \"notepad.exe\" or \"notepad\". With title or pid, all must match.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "title": {
                       "description": "Instead of window: the topmost window whose title contains this text, ignoring case; dialogs included.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "window": {
                       "description": "A window ID from Window.Enumerate, e.g. \"0x0001A2B4\". IDs change when the application restarts; title, processName and pid find the window instead.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1727,19 +2042,31 @@
                     "pid": {
                       "description": "Instead of window: the topmost window of this process ID, e.g. from Process.Run.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "processName": {
                       "description": "Instead of window: the topmost window of this process, e.g. \"notepad.exe\" or \"notepad\". With title or pid, all must match.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "title": {
                       "description": "Instead of window: the topmost window whose title contains this text, ignoring case; dialogs included.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "window": {
                       "description": "A window ID from Window.Enumerate, e.g. \"0x0001A2B4\". IDs change when the application restarts; title, processName and pid find the window instead.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1764,7 +2091,10 @@
                     },
                     "async": {
                       "description": "Start the program as Explorer would (console programs get a window, nothing is redirected) and return its process ID at once; Control.Join does not wait for it, Process.WaitForProcess does.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "command": {
                       "description": "Without args: a command line for the shell, e.g. \"Get-ChildItem C:\\\\Temp | Select-Object -First 5\". With args, or with shell None: the program to run, e.g. \"cmd.exe\" or \"C:\\\\Tools\\\\tool.exe\" (in PowerShell also a script or cmdlet).",
@@ -1772,7 +2102,10 @@
                     },
                     "output": {
                       "description": "With async: collect the program's output, e.g. a server's log, instead of giving it a window, and take input. Process.ReadOutput, Process.WaitForOutput and Process.WriteInput then work with it; the result has the file the output goes to, and the user sees it live in SecondShell.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "shell": {
                       "description": "PowerShell (Windows PowerShell), Pwsh (PowerShell 7), Cmd, or None (no shell: command is an executable); default: the user's setting, PowerShell unless they changed it.",
@@ -1782,16 +2115,25 @@
                         "Cmd",
                         "None"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "timeout": {
                       "description": "Milliseconds to wait for the exit, default 10000; when it expires the sequence stops with a Timeout error and the process keeps running.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "workingDirectory": {
                       "description": "Default: the user's profile folder.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1815,7 +2157,10 @@
                     "timeout": {
                       "description": "Milliseconds to wait at most, default 10000; when it expires the sequence stops with a Timeout error.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1838,7 +2183,10 @@
                     },
                     "tree": {
                       "description": "Also terminate its child processes.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1862,7 +2210,10 @@
                     "timeout": {
                       "description": "Milliseconds to wait at most, default 10000; when it expires the sequence stops with a Timeout error.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1896,13 +2247,19 @@
                     "from": {
                       "description": "An offset, as next of an earlier result returned; 0 is the start. Older output than the recent part kept in memory is read from its files.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "maxBytes": {
                       "description": "Most bytes to return, default 16384; more follows from next.",
                       "maximum": 1048576,
                       "minimum": 1,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "pid": {
                       "description": "The process ID, e.g. from Process.Run or Process.Enumerate.",
@@ -1911,7 +2268,10 @@
                     "tail": {
                       "description": "The last this many lines.",
                       "minimum": 1,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1931,7 +2291,10 @@
                     "from": {
                       "description": "Only look at output from this offset on; default 0: also what was written before the wait, as far as it is kept in memory.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "pid": {
                       "description": "The process ID, e.g. from Process.Run or Process.Enumerate.",
@@ -1944,7 +2307,10 @@
                     "timeout": {
                       "description": "Milliseconds to wait at most, default 10000; when it expires the sequence stops with a Timeout error.",
                       "minimum": 0,
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1964,14 +2330,20 @@
                     },
                     "close": {
                       "description": "End the input after the text.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "pid": {
                       "description": "The process ID, e.g. from Process.Run or Process.Enumerate.",
                       "type": "number"
                     },
                     "text": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -1997,11 +2369,17 @@
                         "Files",
                         "Raw"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "name": {
                       "description": "For Raw: a registered clipboard format name, a standard one such as CF_UNICODETEXT, or a format number.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "output": {
                       "description": "For images: Inline (default), File or Both.",
@@ -2010,11 +2388,17 @@
                         "File",
                         "Both"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "path": {
                       "description": "For images: the file path for File and Both.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "resolution": {
                       "description": "For images: the largest image size.",
@@ -2032,7 +2416,10 @@
                         "width",
                         "height"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -2066,11 +2453,17 @@
                           },
                           "name": {
                             "description": "raw: a registered clipboard format name, a standard one such as CF_UNICODETEXT, or a format number.",
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "path": {
                             "description": "image: an image file (PNG, JPEG, BMP, ...) to put on the clipboard instead of data.",
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -2096,7 +2489,10 @@
           "timeout": {
             "description": "Milliseconds for the whole sequence, default 60000; it does not extend how long the AI client waits.",
             "minimum": 0,
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
@@ -2118,7 +2514,10 @@
               "SetupRequired",
               "InputUnavailable"
             ],
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "events": {
             "description": "What changed since your previous call: the user taking or giving back control, the PC being locked and input stopping or coming back, the user leaving or coming back.",
@@ -2150,10 +2549,16 @@
             "type": "array"
           },
           "failedStep": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "message": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "newWindows": {
             "description": "Windows which opened since your previous call, dialogs included: yours, and prompts of other programs which may need an answer.",
@@ -2220,7 +2625,10 @@
               },
               "pen": {
                 "description": "True if the pen was touching the screen.",
-                "type": "boolean"
+                "type": [
+                  "boolean",
+                  "null"
+                ]
               },
               "touchPoints": {
                 "items": {
@@ -2229,7 +2637,10 @@
                 "type": "array"
               }
             },
-            "type": "object"
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "results": {
             "items": {
@@ -2248,10 +2659,16 @@
                         "SetupRequired",
                         "InputUnavailable"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "message": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "status": {
                       "enum": [
@@ -2285,11 +2702,15 @@
                         "SetupRequired",
                         "InputUnavailable"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "image": {
                       "properties": {
                         "data": {
+                          "contentEncoding": "base64",
                           "type": "string"
                         },
                         "format": {
@@ -2303,7 +2724,10 @@
                           "type": "number"
                         },
                         "path": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "scale": {
                           "description": "Image pixels per session pixel: divide image coordinates by it to get session pixels.",
@@ -2316,7 +2740,10 @@
                       "type": "object"
                     },
                     "message": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "status": {
                       "enum": [
@@ -2353,17 +2780,29 @@
                         "SetupRequired",
                         "InputUnavailable"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "exitCode": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "message": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "outputFile": {
                       "description": "Where the output goes; past its size limit it continues in the same name with .2, .3 before .log.",
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "pid": {
                       "type": "number"
@@ -2377,16 +2816,28 @@
                       "type": "string"
                     },
                     "stderr": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "stderrTruncated": {
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "stdout": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "stdoutTruncated": {
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "type": {
                       "const": "Process",
@@ -2412,16 +2863,25 @@
                         "SetupRequired",
                         "InputUnavailable"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "message": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "processes": {
                       "items": {
                         "properties": {
                           "cpuPercent": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "memoryBytes": {
                             "type": "number"
@@ -2433,7 +2893,10 @@
                             "type": "number"
                           },
                           "path": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "pid": {
                             "type": "number"
@@ -2475,10 +2938,16 @@
                         "SetupRequired",
                         "InputUnavailable"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "exitCode": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "from": {
                       "description": "The offset of the text.",
@@ -2488,7 +2957,10 @@
                       "type": "boolean"
                     },
                     "message": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "next": {
                       "description": "The offset after the text: from of the next read.",
@@ -2510,7 +2982,10 @@
                     },
                     "truncated": {
                       "description": "More output follows before next; read on from next.",
-                      "type": "boolean"
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
                     },
                     "type": {
                       "const": "ProcessOutput",
@@ -2536,10 +3011,16 @@
                         "SetupRequired",
                         "InputUnavailable"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "message": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "status": {
                       "enum": [
@@ -2622,17 +3103,26 @@
                         },
                         "name": {
                           "description": "raw: a registered clipboard format name, a standard one such as CF_UNICODETEXT, or a format number.",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "path": {
                           "description": "image: an image file (PNG, JPEG, BMP, ...) to put on the clipboard instead of data.",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
                         "format"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "error": {
                       "enum": [
@@ -2645,7 +3135,10 @@
                         "SetupRequired",
                         "InputUnavailable"
                       ],
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "formats": {
                       "items": {
@@ -2656,6 +3149,7 @@
                     "image": {
                       "properties": {
                         "data": {
+                          "contentEncoding": "base64",
                           "type": "string"
                         },
                         "format": {
@@ -2669,7 +3163,10 @@
                           "type": "number"
                         },
                         "path": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "scale": {
                           "description": "Image pixels per session pixel: divide image coordinates by it to get session pixels.",
@@ -2679,10 +3176,16 @@
                           "type": "number"
                         }
                       },
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "message": {
-                      "type": "string"
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "status": {
                       "enum": [
@@ -2721,7 +3224,10 @@
                 "description": "Session pixels.",
                 "maximum": 8192,
                 "minimum": 480,
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
               "orientation": {
                 "enum": [
@@ -2730,19 +3236,28 @@
                   "LandscapeFlipped",
                   "PortraitFlipped"
                 ],
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "scale": {
                 "description": "Display scaling in percent.",
                 "maximum": 500,
                 "minimum": 100,
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
               "width": {
                 "description": "Session pixels.",
                 "maximum": 8192,
                 "minimum": 640,
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             },
             "type": "object"
@@ -2874,7 +3389,10 @@
                   "width",
                   "height"
                 ],
-                "type": "object"
+                "type": [
+                  "object",
+                  "null"
+                ]
               }
             },
             "type": "object"
@@ -2919,7 +3437,10 @@
                   "width",
                   "height"
                 ],
-                "type": "object"
+                "type": [
+                  "object",
+                  "null"
+                ]
               }
             },
             "type": "object"
