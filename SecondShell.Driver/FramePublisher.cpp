@@ -20,7 +20,7 @@ namespace SecondShell::Capture
 
   RpcResult<SubscribeFramesResponse> FramePublisher::Subscribe(const SubscribeFramesRequest& /*request*/, const CancellationToken& /*cancellation*/)
   {
-    if (!_connection->IsAccepted()) return JsonRpcError{ JsonRpcErrorCode::InvalidRequest, "The host has not accepted this driver." };
+    if (!_connection->WaitForAcceptance()) return JsonRpcError{ JsonRpcErrorCode::InvalidRequest, "The host has not accepted this driver." };
 
     //Before the lock: frames arrive with the capturer locked, and take this lock
     auto screen = _capturer->Screen();

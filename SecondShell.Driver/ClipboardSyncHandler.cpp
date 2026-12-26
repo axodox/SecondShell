@@ -26,7 +26,7 @@ namespace SecondShell::Desktop
 
   RpcResult<EmptyResponse> ClipboardSyncHandler::SetSync(const SetClipboardSyncRequest& request, const CancellationToken& /*cancellation*/)
   {
-    if (!_connection->IsAccepted()) return _notAccepted;
+    if (!_connection->WaitForAcceptance()) return _notAccepted;
 
     _mirror->IsWatching(request.IsEnabled);
     return EmptyResponse{};
@@ -34,7 +34,7 @@ namespace SecondShell::Desktop
 
   RpcResult<EmptyResponse> ClipboardSyncHandler::Set(const SetClipboardRequest& request, const CancellationToken& /*cancellation*/)
   {
-    if (!_connection->IsAccepted()) return _notAccepted;
+    if (!_connection->WaitForAcceptance()) return _notAccepted;
 
     try
     {
