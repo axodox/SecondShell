@@ -94,6 +94,14 @@ namespace SecondShell::Tests
       return result;
     }
 
+    //For the message of a failed assertion
+    wstring Describe(const vector<json_object>& events)
+    {
+      string result;
+      for (auto& event : events) result += event.to_string() + "\n";
+      return to_wstring(result);
+    }
+
     bool IsAt(const json_object& event, double x, double y)
     {
       return abs(NumberOf(event, "x") - x) <= 2 && abs(NumberOf(event, "y") - y) <= 2;
@@ -365,11 +373,12 @@ namespace SecondShell::Tests
 
     TEST_METHOD(TypedTextAppearsInTheCapture)
     {
-      RunSucceeding(R"([
-        { "action": "Keyboard.Tap", "key": "R", "modifiers": ["Win"] },
-        { "action": "Capture.WaitForStable" }
-      ])");
+      //Right after the sign-in, the Run dialog may take longer to open than the screen to look stable
       auto before = WindowIds();
+      RunSucceeding(R"([{ "action": "Keyboard.Tap", "key": "R", "modifiers": ["Win"] }])");
+      WaitForNewWindow(before);
+
+      before = WindowIds();
       RunSucceeding(R"([{ "action": "Keyboard.Type", "text": "conhost.exe cmd.exe /d\n" }])");
       auto [console, pid] = WaitForNewWindow(before);
 
@@ -587,7 +596,7 @@ namespace SecondShell::Tests
 
       auto downs = EventsOf(events, "touch", "down");
       auto ups = EventsOf(events, "touch", "up");
-      Assert::AreEqual(size_t(4), downs.size(), L"four fingers went down");
+      Assert::AreEqual(size_t(4), downs.size(), (L"four fingers went down:\n" + Describe(events)).c_str());
       Assert::AreEqual(size_t(4), ups.size(), L"and four were lifted");
       Assert::IsTrue(IsAt(downs[0], 200, 200) && IsAt(downs[1], 400, 300) && IsAt(downs[2], 300, 500) && IsAt(downs[3], 500, 500), L"where they were put");
       Assert::IsTrue(IsAt(ups[0], 200, 200) && IsAt(ups[1], 650, 320), L"and lifted where they were");
@@ -597,6 +606,20 @@ namespace SecondShell::Tests
       Assert::IsTrue(NumberOf(downs[2], "id") != NumberOf(downs[3], "id"));
       Assert::IsTrue(IsAt(ups[2], 250, 500) || IsAt(ups[3], 250, 500), L"the left finger moved left");
       Assert::IsTrue(IsAt(ups[2], 550, 500) || IsAt(ups[3], 550, 500), L"the right finger moved right");
+    }
+
+    TEST_METHOD(TouchAndPenLandWhereToldWithDisplayScaling)
+    {
+      _probe->CallTool("Set-Display", R"({"display": {"scale": 150}})", 30s);
+      auto events = RecordPointerInput(R"([
+        { "action": "Touch.Tap", "id": 1000, "x": 1500, "y": 900 },
+        { "action": "Pen.Tap", "x": 1300, "y": 800 },
+        { "action": "Pen.Reset" }
+      ])");
+      _probe->CallTool("Set-Display", R"({"display": {"scale": 100}})", 30s);
+
+      Assert::IsTrue(IsAt(EventsOf(events, "touch", "down").at(0), 1500, 900));
+      Assert::IsTrue(IsAt(EventsOf(events, "pen", "down").at(0), 1300, 800));
     }
 
     TEST_METHOD(ThePenReachesApplicationsWithPressureAndTilt)
@@ -636,6 +659,67 @@ namespace SecondShell::Tests
 
       Assert::IsTrue(IsAt(downs[1], 600, 400) && BooleanOf(downs[1], "barrel"), L"the barrel button");
       Assert::IsTrue(IsAt(downs[2], 700, 400) && BooleanOf(downs[2], "eraser") && BooleanOf(downs[2], "inverted"), L"the eraser");
+    }
+
+    //Moves the cursor by (500, 200) in steps, and returns the motion games see of it.
+    static pair<double, double> RecordMotion()
+    {
+      auto motions = EventsOf(RecordPointerInput(R"([
+        { "action": "Mouse.Move", "x": 500, "y": 400 },
+        { "action": "Mouse.Move", "x": 800, "y": 300, "duration": 200 },
+        { "action": "Mouse.Click", "x": 1000, "y": 600 }
+      ])"), "rawMouse");
+      Assert::IsTrue(ranges::none_of(motions, [](auto& motion) { return BooleanOf(motion, "absolute"); }));
+      Assert::IsTrue(motions.size() > 4, L"a move with a duration is made of steps");
+
+      //All but the first, which depends on where the cursor was; exact only if the cursor is always where it was moved
+      auto x = 0., y = 0.;
+      for (auto& motion : motions | views::drop(1))
+      {
+        x += NumberOf(motion, "x");
+        y += NumberOf(motion, "y");
+      }
+      return { x, y };
+    }
+
+    TEST_METHOD(MouseMovesReachGamesAsRelativeMotion)
+    {
+      Assert::IsTrue(RecordMotion() == pair{ 500., 200. });
+    }
+
+    TEST_METHOD(DisplayScalingDoesNotExaggerateMotion)
+    {
+      _probe->CallTool("Set-Display", R"({"display": {"scale": 150}})", 30s);
+      auto [x, y] = RecordMotion();
+      _probe->CallTool("Set-Display", R"({"display": {"scale": 100}})", 30s);
+
+      //Windows multiplies the motion by the scaling; each step is rounded
+      Assert::AreEqual(500 / 1.5, x, 10.);
+      Assert::AreEqual(200 / 1.5, y, 10.);
+    }
+
+    TEST_METHOD(KeysReachGamesWithTheirScanCodes)
+    {
+      auto events = RecordPointerInput(R"([
+        { "action": "Keyboard.Tap", "key": "F11" },
+        { "action": "Keyboard.Tap", "key": "Left" },
+        { "action": "Keyboard.Tap", "key": "NumPad4" },
+        { "action": "Keyboard.Tap", "key": "RControlKey" }
+      ])");
+
+      struct { double VirtualKey, ScanCode; bool IsExtended; } expected[] = {
+        { VK_F11, 0x57, false }, { VK_LEFT, 0x4B, true }, { VK_NUMPAD4, 0x4B, false }, { VK_CONTROL, 0x1D, true } };
+      for (auto name : { "down", "up" })
+      {
+        auto keys = EventsOf(events, "rawKey", name);
+        Assert::AreEqual(size(expected), keys.size());
+        for (size_t index = 0; index < keys.size(); index++)
+        {
+          Assert::AreEqual(expected[index].VirtualKey, NumberOf(keys[index], "virtualKey"));
+          Assert::AreEqual(expected[index].ScanCode, NumberOf(keys[index], "scanCode"));
+          Assert::AreEqual(expected[index].IsExtended, BooleanOf(keys[index], "extended"));
+        }
+      }
     }
 
     TEST_METHOD(AFailedSequenceLiftsFingersAndThePen)

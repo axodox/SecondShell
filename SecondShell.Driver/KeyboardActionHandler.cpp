@@ -13,6 +13,9 @@ namespace SecondShell::Driver
   //Some applications drop characters typed faster than they process them
   const milliseconds _defaultTypingPause{ 5 };
 
+  //About as long as a person's: games which poll the keys once per frame would miss a shorter one at low frame rates
+  const milliseconds _tapDuration{ 80 };
+
   namespace
   {
     uint16_t VirtualKey(KeyModifier modifier)
@@ -62,7 +65,7 @@ namespace SecondShell::Driver
     case ActionType::KeyboardType:
       return Type(static_cast<const KeyboardTypeAction&>(action), cancellation);
     case ActionType::KeyboardTap:
-      return Tap(static_cast<const KeyboardTapAction&>(action));
+      return Tap(static_cast<const KeyboardTapAction&>(action), cancellation);
     case ActionType::KeyboardPress:
       return Press(static_cast<const KeyboardPressAction&>(action));
     case ActionType::KeyboardRelease:
@@ -100,11 +103,13 @@ namespace SecondShell::Driver
     return ActionResult::Succeeded();
   }
 
-  value_ptr<ActionResult> KeyboardActionHandler::Tap(const KeyboardTapAction& action)
+  value_ptr<ActionResult> KeyboardActionHandler::Tap(const KeyboardTapAction& action, const CancellationToken& cancellation)
   {
+    //Released also when cancelled, so a cancelled tap does not leave the keys held
     PressWithModifiers(action.Key, action.Modifiers);
+    auto isCancelled = cancellation.WaitFor(_tapDuration);
     ReleaseWithModifiers(action.Key, action.Modifiers);
-    return ActionResult::Succeeded();
+    return isCancelled ? ActionResult::Cancelled() : ActionResult::Succeeded();
   }
 
   value_ptr<ActionResult> KeyboardActionHandler::Press(const KeyboardPressAction& action)

@@ -1,6 +1,6 @@
-//A test application for the session probe tests: a window over the whole screen which records the pointer input it
-//receives, one JSON object per line, to the file given on its command line. The tests inject touch and pen input in
-//the child session and compare it with the record. Not part of SecondShell itself.
+//A test application for the session probe tests: a window over the whole screen which records the pointer input and the
+//raw mouse motion and keys (what games read) it receives, one JSON object per line, to the file given on its command
+//line. The tests inject input in the child session and compare it with the record. Not part of SecondShell itself.
 #include <windows.h>
 #include <shellapi.h>
 #include <format>
@@ -61,6 +61,39 @@ namespace
     _record.flush();
   }
 
+  //{"event": "move", "type": "rawMouse", "x": 5, "y": -3, "absolute": false}
+  void RecordRawMouse(const RAWMOUSE& mouse)
+  {
+    if (mouse.lLastX == 0 && mouse.lLastY == 0) return;
+
+    _record << std::format(R"({{"event": "move", "type": "rawMouse", "x": {}, "y": {}, "absolute": {}}})",
+      mouse.lLastX, mouse.lLastY, Boolean(mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) << std::endl;
+  }
+
+  //{"event": "down", "type": "rawKey", "virtualKey": 37, "scanCode": 75, "extended": true}
+  void RecordRawKey(const RAWKEYBOARD& key)
+  {
+    _record << std::format(R"({{"event": "{}", "type": "rawKey", "virtualKey": {}, "scanCode": {}, "extended": {}}})",
+      key.Flags & RI_KEY_BREAK ? "up" : "down", key.VKey, key.MakeCode, Boolean(key.Flags & RI_KEY_E0)) << std::endl;
+  }
+
+  void RecordRawInput(HRAWINPUT handle)
+  {
+    RAWINPUT input{};
+    UINT size = sizeof(input);
+    if (GetRawInputData(handle, RID_INPUT, &input, &size, sizeof(RAWINPUTHEADER)) == UINT(-1)) return;
+
+    if (input.header.dwType == RIM_TYPEMOUSE) RecordRawMouse(input.data.mouse);
+    if (input.header.dwType == RIM_TYPEKEYBOARD) RecordRawKey(input.data.keyboard);
+  }
+
+  void RegisterRawInput(HWND window)
+  {
+    const USHORT genericDesktop = 1, mouse = 2, keyboard = 6;
+    RAWINPUTDEVICE devices[] = { { genericDesktop, mouse, 0, window }, { genericDesktop, keyboard, 0, window } };
+    RegisterRawInputDevices(devices, UINT(std::size(devices)), sizeof(RAWINPUTDEVICE));
+  }
+
   LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
   {
     switch (message)
@@ -70,6 +103,9 @@ namespace
     case WM_POINTERUP:
       Record(message, wParam);
       return 0;
+    case WM_INPUT:
+      RecordRawInput(HRAWINPUT(lParam));
+      return DefWindowProcW(window, message, wParam, lParam);
     case WM_DESTROY:
       PostQuitMessage(0);
       return 0;
@@ -98,6 +134,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE /*previousInstance*/, PWSTR /*
   auto window = CreateWindowExW(0, windowClass.lpszClassName, L"SecondShell pointer recorder", WS_POPUP | WS_VISIBLE,
     0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), nullptr, nullptr, instance, nullptr);
   if (!window) return 1;
+  RegisterRawInput(window);
 
   MSG message;
   while (GetMessageW(&message, nullptr, 0, 0) > 0)

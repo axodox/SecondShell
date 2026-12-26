@@ -29,7 +29,7 @@ Each process has one `Axodox::Infrastructure::dependency_container`, created by 
 - **Services are singletons** that take the container in an explicit constructor and resolve their dependencies in the member initializer list, together with their event subscriptions. The order of the initializer list is deliberate (dependencies first, then the subscriptions to them).
 - **The container pointer is not stored.** A service that needs the container later (e.g. in asynchronous code) keeps a `dependency_container_ref` from `container->get_ref()` and calls `try_lock()` when it needs it.
 - **The composition root registers** interface-to-implementation mappings (`add<IInterface, Implementation>()`), instances that need explicit construction (`add<T>(instance)`), and the contributions to registries. Everything else is created by the container on first `resolve<T>()`. There are no separate registration classes.
-- **Interfaces only where there is a real alternative**: input injectors (`InputInjector` implementation, Win32 fallback), message transports (stdio, pipe), the driver link (a fake in tests), text recognizers and window text sources (OCR engines per tier, UI Automation; fakes in tests).
+- **Interfaces only where there is a real alternative**: input injectors (Win32 implementation, fakes in tests), message transports (stdio, pipe), the driver link (a fake in tests), text recognizers and window text sources (OCR engines per tier, UI Automation; fakes in tests).
 
 ```cpp
 //SequenceRunner.h
@@ -474,17 +474,20 @@ private:
 ### 4.2 Input injection (`SecondShell::Input`)
 
 ```cpp
-//Owns the WinRT InputInjector; initializes touch, pen and gamepad injection on first use.
-class InputInjectorProvider
+//SendInput for the mouse and the keyboard; throws access denied while Windows refuses input.
+struct Win32Input
+{
+  static void CheckIsAccepted();
+  static void Send(const MOUSEINPUT& input);
+  static void Send(const KEYBDINPUT& input);
+};
+
+//A touch screen or a pen simulated by Windows, plugged in at the first input.
+class SyntheticPointerDevice
 {
 public:
-  InputInjectorProvider();
-
-  bool IsAvailable() const;  //TryCreate succeeded
-  winrt::Windows::UI::Input::Preview::Injection::InputInjector& Injector();
-  void EnsureTouch();
-  void EnsurePen();
-  void EnsureGamepad();
+  SyntheticPointerDevice(POINTER_INPUT_TYPE type, uint32_t maxContacts);
+  void Inject(std::span<const POINTER_TYPE_INFO> contacts);
 };
 
 class IMouseInjector
@@ -528,7 +531,7 @@ public:
 };
 ```
 
-Implementations: `MouseInjector`, `KeyboardInjector`, `TouchInjector`, `PenInjector`, `GamepadInjector`, all using `InputInjectorProvider`. Win32 fallbacks (`Win32MouseInjector`, `Win32KeyboardInjector`, `SyntheticPointerTouchInjector`, `SyntheticPointerPenInjector`) would implement the same interfaces, and the composition root would register them instead if `InputInjectorProvider::IsAvailable()` is false. None is built yet: `InputInjector` works on every Windows version SecondShell supports, and a touch or pen fallback alone would leave the driver without mouse and keyboard; they come together if `InputInjector` ever stops working unpackaged.
+Implementations: `MouseInjector` and `KeyboardInjector` use `Win32Input`: moves are relative motion, with the session's pointer acceleration off, and keys have their scan codes, both for games (Findings.md 2.18). `TouchInjector` and `PenInjector` use a `SyntheticPointerDevice` each. `GamepadInjector` is not built (Design.md, Input injection).
 
 ```cpp
 //What is held (buttons, keys, touch points, gamepad state), so it can be reported and released.
@@ -1340,7 +1343,7 @@ Where the code differs from the sketches above, and why (Findings.md 2.16):
 - **Shared frames** (`SharedFrameWriter` / `SharedFrameReader`, `FramePublisher`, `FrameReceiver`): three textures shared by NT handle with keyed mutexes (key 0 on both sides), and a shared section holding the newest frame as number << 8 | index. `frames/subscribe` takes no process ID: the driver duplicates the handles into the pipe's peer, which the guard has checked. A new screen size makes a new ring, announced with `frames/changed`.
 - **Session view** (`WinUiSwapChain`, `SessionRenderer`): `WinUiSwapChain` derives from Axodox's `SwapChain` for a WinUI 3 `SwapChainPanel` (Axodox's `XamlSwapChain` is UWP-only). The graphics objects are made on the UI thread, on the driver's adapter; the render thread checks every 8 ms and draws a new frame, or the newest again after a resize or while the overlay animates. Resizing the window never resizes the session.
 - **Overlay** (`VisualizationFeed`, `OverlayRenderer`, `OverlayElement`): `SequenceRunner` reports each step's start and finish, and released input, to `VisualizationFeed`. Its events refer to the action and result (no copies, so captures are not copied), valid while raised. `OverlayRenderer` owns its elements in drawing order (`CaptureFlashOverlay`, `CursorOverlay`; with stage 8 `TouchOverlay` and `PenOverlay` below the cursor) instead of a `registry<OverlayElement>`, and serializes their events and draws under one lock, so the elements need no locks. `OverlayElement::Draw` returns whether it still animates. `ViewTransform` maps session pixels to view pixels (the letterbox) and carries the view's DPI scale for the overlay's own sizes. The cursor element follows the agent's moves as the driver makes them (linear over the duration) from the last known position; the session's own cursor is in the frames. A window capture flashes the whole screen, as the host does not know the window's bounds.
-- **Title bar** (`MainWindow`): the window draws its own title bar (`ExtendsContentIntoTitleBar`) with the mark, name and version, an "Agent in control" pill (active while `SequenceRunner` runs a sequence, then dimmed for 8 s), and the toolbar: Take control / Give back control, Capture screen, Stop, Settings. Take control, Capture screen and Stop are enabled only while the session is Ready; until then the view shows the session's state in its middle (a ring and "Starting the session" with the step).
+- **Title bar** (`MainWindow`): the window draws its own title bar (`ExtendsContentIntoTitleBar`) with the mark, name and version, an "Agent in control" pill (active while `SequenceRunner` runs a sequence, then dimmed for 8 s, its spinner turning all the while), and the toolbar: Take control / Give back control, Capture screen, Stop, Settings. Take control, Capture screen and Stop are enabled only while the session is Ready; until then the view shows the session's state in its middle (a ring and "Starting the session" with the step).
 - **Look** (`Theme.xaml`, docs/UIDesign.md): WinUI's controls with the theme's colours, brushes and styles in one dictionary; the agent violet is the accent colour. Views built in code (`ActionView`, `SequenceView`, `SessionDialogs`) take their styles and brushes from it by key.
 - **Agent control** (`AgentControl`, `InteractiveInputForwarder`, driver `UserInputHandler`): modes Agent, Stopped and User. `SequenceRunner` reacts to every change: a running sequence ends with `UserInterrupted`, otherwise the agent's held input is released. In User mode `MainWindow` forwards the pointer (a second button pressed while one is held arrives as a pointer move), the wheel and keys from the session area, mapped by `ViewTransform::ToSession`, as `input/forward`; the driver plays them through `InputStateTracker`, so a reset releases them too. The Windows keys stay with the host (its shell takes their release); losing the focus or giving control back releases what the user holds; a released Windows or Alt key gets a press of an unassigned key (0xE8) first, so it opens no menu.
 - **Clipboard sharing** (`ClipboardMirror` in Common; host `ClipboardSync`, driver `ClipboardSyncHandler`): in User mode both sides watch their clipboard (`AddClipboardFormatListener` on a `MessageWindow`) and send changes across as raw content in each format by name, as registered format numbers differ between sessions. Handle, private and OLE-internal formats, and formats Windows synthesizes from another one on the clipboard, are not sent. Each side ignores the change its own write causes (`GetClipboardSequenceNumber`). The host's work runs on its clipboard window's thread (`MessageWindow::Post`), in order, never on the UI thread. `MessageWindow` and `ClipboardManager` moved to Common for this.

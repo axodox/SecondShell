@@ -166,25 +166,22 @@ Any action which has a duration setting may be executed asynchronously, by speci
 
 ### Input injection
 
-The driver injects all input inside the child session with **`Windows.UI.Input.Preview.Injection.InputInjector`** (WinRT). One API covers every device SecondShell supports, and applications receive the input through the same pipeline as real input:
+The driver injects all input inside the child session with Win32 functions. Applications receive it through the same pipeline as real input:
 
-| Device | `InputInjector` methods | Status |
+| Device | Function | Notes |
 |---|---|---|
-| Keyboard | `InjectKeyboardInput` | Verified unpackaged in the child session (Findings.md 2.9): Unicode text (`InjectedInputKeyOptions.Unicode`, layout-independent, typed `ÁÉŐŰ` correctly into Notepad) and virtual keys (Ctrl+S, Ctrl+W). |
-| Mouse | `InjectMouseInput` | Verified: absolute move in session pixels, all buttons and both wheels (Findings.md 2.14). |
-| Touch | `InitializeTouchInjection`, `InjectTouchInput`, `UninitializeTouchInjection` | Verified in the child session: tap, drag, multi-touch, as `WM_POINTER` touch input (Findings.md 2.14). The contact rectangle is in absolute screen pixels. |
-| Pen | `InitializePenInjection`, `InjectPenInput`, `UninitializePenInjection` | Verified in the child session: hover, pressure, tilt, rotation, barrel button, eraser (`Inverted` + `Eraser`) (Findings.md 2.14). |
-| Gamepad | `InitializeGamepadInjection`, `InjectGamepadInput`, `UninitializeGamepadInjection` | **Deferred.** From an unpackaged process the injected controller is not seen by Windows.Gaming.Input, XInput or GameInput (Findings.md 2.15). Options for later: a packaged build with `inputInjectionBrokered`, or a virtual controller driver (elevation to install). The gamepad actions below are kept as the target design. |
+| Keyboard | `SendInput` | Keys with their virtual key and scan code, as games read the latter; text as Unicode, independent of the keyboard layout. |
+| Mouse | `SendInput` | Moves are relative motion, with pointer acceleration off in the session, as games misread absolute moves. |
+| Touch | `CreateSyntheticPointerDevice`, `InjectSyntheticPointerInput` | Tap, drag and two fingers, as `WM_POINTER` touch input. Windows keeps three or more fingers from applications. |
+| Pen | the same | Hover, pressure, tilt, rotation, barrel button, eraser. |
+| Gamepad | none | **Deferred.** There is no Win32 function, and a controller injected with the WinRT `InputInjector` from an unpackaged process is not seen by Windows.Gaming.Input, XInput or GameInput (Findings.md 2.15). Options for later: a packaged build with `inputInjectionBrokered`, or a virtual controller driver (elevation to install). The gamepad actions below are kept as the target design. |
 
-`InputInjector.TryCreate()` works unpackaged, although the API is documented as needing the restricted capability `inputInjectionBrokered`, and it is still in the `Preview` namespace. Both could change in a future Windows version. The driver therefore keeps its injection code behind one internal interface, with the Win32 APIs as a fallback if `TryCreate()` ever fails:
-
-- mouse and keyboard: `SendInput` (also verified in the child session, Findings.md 2.5);
-- touch and pen: `CreateSyntheticPointerDevice` + `InjectSyntheticPointerInput` (Windows 10 1809+);
-- gamepad: no Win32 equivalent.
+The first versions used `Windows.UI.Input.Preview.Injection.InputInjector` (Findings.md 2.9, 2.14) for everything. It is a preview API, drops the scan codes of keys, and its input takes effect only after the call returns (Findings.md 2.18).
 
 Limits that apply to all injected input:
 
 - **Elevated applications**: Windows blocks injected input from a non-elevated process to windows of elevated processes (UIPI). The agent can therefore not operate applications running as administrator, nor UAC prompts (which appear on the secure desktop). Lifting this would need a signed `uiAccess` build installed under Program Files, which conflicts with the portable build; not planned.
+- **The wheel in DirectInput games**: the child session's mouse has no wheel for DirectInput, so games which read the wheel through it do not see it (Findings.md 2.18).
 - **Detectable**: injected mouse and keyboard input is marked as injected. A few applications (e.g. games with anti-cheat) detect or ignore it.
 
 ### Coordinates
@@ -295,7 +292,7 @@ Actions:
 
 - `{ "action": "Mouse.Move", "x": x, "y": y, "duration": durationMS }`: **Move to (x, y)**: moves the mouse cursor to the specified screen coordinates.
 
-- `{ "action": "Mouse.Click", "button": "Left/Right/Middle", "x": x, "y": y }`: **Click (left, right, middle)**: simulates a mouse click. If `x` and `y` are specified, the cursor first moves there instantly; otherwise the click happens at the current cursor position. Duration can be specified to simulate a long press, but optional.
+- `{ "action": "Mouse.Click", "button": "Left/Right/Middle", "x": x, "y": y }`: **Click (left, right, middle)**: simulates a mouse click. If `x` and `y` are specified, the cursor first moves there instantly; otherwise the click happens at the current cursor position. The button is held for 80 ms, about as long as a person's click, so games which poll it once per frame see it; `duration` can be specified for a long press.
 
 - `{ "action": "Mouse.DoubleClick", "button": "Left/Right/Middle", "x": x, "y": y }`: **Double click**: simulates a double click, by default with the left button. `x` and `y` are optional, as for `Mouse.Click`.
 
@@ -347,7 +344,7 @@ Keys that cannot be simulated: Ctrl+Alt+Del is handled by Windows itself and can
 
 - `{ "action": "Keyboard.Type", "text": text }`: **Type text**: simulates typing the specified text string. The text is typed as Unicode characters, so it doesn't depend on the session's keyboard layout and may contain any character. A line break (`\n`) is typed as Enter and a tab (`\t`) as Tab; use `Keyboard.Tap` for other special keys. `"pause": durationMS` can be specified to add a delay between keystrokes otherwise a default delay is used. `"sensitive": true` hides the typed text from the action log and the on-screen visualization (e.g. for passwords).
 
-- `{ "action": "Keyboard.Tap", "key": key, "modifiers": [modifier] }`: **Tap key**: simulates pressing and releasing a specific key (see Key names). Modifiers can be specified to simulate holding down modifier keys (e.g., Shift, Ctrl, Alt) while pressing the key, e.g. `{ "action": "Keyboard.Tap", "key": "S", "modifiers": ["Ctrl"] }` for Ctrl+S.
+- `{ "action": "Keyboard.Tap", "key": key, "modifiers": [modifier] }`: **Tap key**: simulates pressing and releasing a specific key (see Key names). Modifiers can be specified to simulate holding down modifier keys (e.g., Shift, Ctrl, Alt) while pressing the key, which is held for 80 ms, as a click, e.g. `{ "action": "Keyboard.Tap", "key": "S", "modifiers": ["Ctrl"] }` for Ctrl+S.
 
 - `{ "action": "Keyboard.Press", "key": key, "modifiers": [modifier] }`: **Press key**: presses the modifiers, then the key, and holds them down until they are released.
 
@@ -542,7 +539,7 @@ Not covered by Axodox.Common, implemented in SecondShell (or contributed to Axod
 
 - **Named pipe transport** between the components. Axodox.Common's messaging layer (`messaging_channel` / `messaging_server` / `messaging_client`) is transport-independent but only has TCP implementations. Named pipes are preferred over loopback TCP: they can be restricted to the current user, refuse remote clients, need no ports, and report the client's session ID for the session guard. A named-pipe implementation of the messaging layer is proposed as an addition to Axodox.Common (Architecture.md, section 9).
 - **MCP protocol**: there is no official C++ MCP SDK. SecondShell implements the subset it needs (stdio transport, server side, tools only: `initialize`, `tools/list`, `tools/call`, `ping`, cancellation and progress notifications) on top of `Json`.
-- **Windows features used directly**: the RDP ActiveX control (COM hosting), `Windows.Graphics.Capture`, `InputInjector`, WTS session APIs, Credential Manager and DPAPI, UI Automation, `Windows.Media.Ocr`.
+- **Windows features used directly**: the RDP ActiveX control (COM hosting), `Windows.Graphics.Capture`, `SendInput` and synthetic pointer devices, WTS session APIs, Credential Manager and DPAPI, UI Automation, `Windows.Media.Ocr`.
 
 Axodox.Common's `XamlSwapChain` is written for UWP XAML (`winrt::Windows::UI::Xaml::Controls::SwapChainPanel`), not WinUI 3 (`Microsoft::UI::Xaml`). The host needs a small WinUI 3 counterpart (via `ISwapChainPanelNative`), which could also be contributed to Axodox.Common.
 

@@ -12,8 +12,8 @@ using namespace std::chrono;
 
 namespace SecondShell::Driver
 {
-  //Long enough for applications to see a click as a press and a release; short enough to be a click
-  const milliseconds _clickDuration{ 30 };
+  //About as long as a person's click: games which poll the button once per frame would miss a shorter one at low frame rates
+  const milliseconds _clickDuration{ 80 };
   const milliseconds _doubleClickInterval{ 60 };
 
   MouseActionHandler::MouseActionHandler(dependency_container* container) :

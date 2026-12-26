@@ -8,6 +8,7 @@
 #include <dwmapi.h>
 #include <dxgi1_6.h>
 #include <psapi.h>
+#include <shellscalingapi.h>
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <tlhelp32.h>
@@ -27,7 +28,6 @@
 #include <winrt/Windows.Graphics.Imaging.h>
 #include <winrt/Windows.Media.Ocr.h>
 #include <winrt/Windows.Storage.Streams.h>
-#include <winrt/Windows.UI.Input.Preview.Injection.h>
 
 #include "Include/Axodox.Infrastructure.h"
 #include "Include/Axodox.Json.h"

@@ -52,7 +52,7 @@
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
-      <AdditionalDependencies>d3d11.lib;dxgi.lib;dwmapi.lib;normaliz.lib;shlwapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;dwmapi.lib;normaliz.lib;shcore.lib;shlwapi.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -81,7 +81,7 @@
     <ClInclude Include="HostConnection.h" />
     <ClInclude Include="IKeyboardInjector.h" />
     <ClInclude Include="IMouseInjector.h" />
-    <ClInclude Include="InputInjectorProvider.h" />
+    <ClInclude Include="SyntheticPointerDevice.h" />
     <ClInclude Include="InputStateTracker.h" />
     <ClInclude Include="ITextRecognizer.h" />
     <ClInclude Include="IWindowTextSource.h" />
@@ -114,6 +114,7 @@
     <ClInclude Include="ThoroughTextReader.h" />
     <ClInclude Include="TileChangeDetector.h" />
     <ClInclude Include="UserInputHandler.h" />
+    <ClInclude Include="Win32Input.h" />
     <ClInclude Include="WindowActionHandler.h" />
     <ClInclude Include="WindowManager.h" />
     <ClInclude Include="WindowsTextRecognizer.h" />
@@ -143,7 +144,7 @@
     <ClCompile Include="FrameChangeLog.cpp" />
     <ClCompile Include="FramePublisher.cpp" />
     <ClCompile Include="HostConnection.cpp" />
-    <ClCompile Include="InputInjectorProvider.cpp" />
+    <ClCompile Include="SyntheticPointerDevice.cpp" />
     <ClCompile Include="InputStateTracker.cpp" />
     <ClCompile Include="KeyboardActionHandler.cpp" />
     <ClCompile Include="KeyboardInjector.cpp" />
@@ -171,6 +172,7 @@
     <ClCompile Include="ThoroughTextReader.cpp" />
     <ClCompile Include="TileChangeDetector.cpp" />
     <ClCompile Include="UserInputHandler.cpp" />
+    <ClCompile Include="Win32Input.cpp" />
     <ClCompile Include="WindowActionHandler.cpp" />
     <ClCompile Include="WindowManager.cpp" />
     <ClCompile Include="WindowsTextRecognizer.cpp" />

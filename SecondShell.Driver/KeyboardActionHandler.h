@@ -19,7 +19,7 @@ namespace SecondShell::Driver
     std::shared_ptr<Input::InputStateTracker> _inputState;
 
     Axodox::Infrastructure::value_ptr<Actions::ActionResult> Type(const Actions::KeyboardTypeAction& action, const Rpc::CancellationToken& cancellation);
-    Axodox::Infrastructure::value_ptr<Actions::ActionResult> Tap(const Actions::KeyboardTapAction& action);
+    Axodox::Infrastructure::value_ptr<Actions::ActionResult> Tap(const Actions::KeyboardTapAction& action, const Rpc::CancellationToken& cancellation);
     Axodox::Infrastructure::value_ptr<Actions::ActionResult> Press(const Actions::KeyboardPressAction& action);
     Axodox::Infrastructure::value_ptr<Actions::ActionResult> Release(const Actions::KeyboardReleaseAction& action);
     Axodox::Infrastructure::value_ptr<Actions::ActionResult> Reset();

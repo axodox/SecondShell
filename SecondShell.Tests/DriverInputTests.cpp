@@ -203,6 +203,22 @@ namespace SecondShell::Tests
       Assert::IsTrue(_record.Events == vector<string>{ "key down 17", "key down 16", "key down 83", "key up 83", "key up 16", "key up 17" });
     }
 
+    TEST_METHOD(ClicksAndKeyTapsAreHeldLongEnoughForGames)
+    {
+      //Four frames at 60 frames per second
+      const auto minDuration = 67ms;
+
+      auto start = chrono::steady_clock::now();
+      Mouse(R"({"action": "Mouse.Click"})");
+      auto clicked = chrono::steady_clock::now();
+      Keyboard(R"({"action": "Keyboard.Tap", "key": "A"})");
+      auto tapped = chrono::steady_clock::now();
+
+      Assert::IsTrue(clicked - start >= minDuration, L"click");
+      Assert::IsTrue(tapped - clicked >= minDuration, L"key tap");
+      Assert::IsTrue(_record.Events == vector<string>{ "press Left", "release Left", "key down 65", "key up 65" });
+    }
+
     TEST_METHOD(TypingSendsCharactersAndLineBreaksAsKeys)
     {
       Keyboard(R"({"action": "Keyboard.Type", "text": "Á😀\n", "pause": 0})");
