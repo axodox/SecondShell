@@ -14,6 +14,8 @@ using namespace std::chrono;
 
 namespace SecondShell::Driver
 {
+  const milliseconds _acceptanceTimeout{ 5000 };
+
   namespace
   {
     uint32_t CurrentSessionId()
@@ -81,7 +83,13 @@ namespace SecondShell::Driver
   bool HostConnection::Hello(milliseconds timeout)
   {
     _peer->Start();
+    _isAccepted = RequestAcceptance(timeout);
+    _helloCompleted.set();
+    return _isAccepted;
+  }
 
+  bool HostConnection::RequestAcceptance(milliseconds timeout)
+  {
     CancellationToken noCancellation;
     auto result = _peer->Request(DriverHelloRequest{ ProductInfo::Version() }, timeout, noCancellation);
     if (auto error = get_if<JsonRpcError>(&result))
@@ -97,7 +105,6 @@ namespace SecondShell::Driver
       return false;
     }
 
-    _isAccepted = true;
     _logger.log(log_severity::information, "Accepted by the host (process {}).", _transport->PeerProcessId());
     return true;
   }
@@ -109,6 +116,12 @@ namespace SecondShell::Driver
 
   bool HostConnection::IsAccepted() const
   {
+    return _isAccepted;
+  }
+
+  bool HostConnection::WaitForAcceptance()
+  {
+    _helloCompleted.wait(_acceptanceTimeout);
     return _isAccepted;
   }
 

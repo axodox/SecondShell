@@ -25,6 +25,10 @@ namespace SecondShell::Driver
     bool Hello(std::chrono::milliseconds timeout);
     bool IsAccepted() const;
 
+    //For the handlers of requests: the host may send some right after it accepted this driver, before Hello has its
+    //answer; waits for that. Not for notifications, which are handled on the thread the answer arrives on.
+    bool WaitForAcceptance();
+
     //The host's process, at the other end of the pipe.
     uint32_t HostProcessId() const;
 
@@ -40,6 +44,9 @@ namespace SecondShell::Driver
     Axodox::Infrastructure::event_subscription _closedSubscription;
     Axodox::Threading::manual_reset_event _closed;
     std::atomic_bool _isAccepted = false;
+    Axodox::Threading::manual_reset_event _helloCompleted;
+
+    bool RequestAcceptance(std::chrono::milliseconds timeout);
 
     void OnConnected(Axodox::Networking::messaging_client* client, Axodox::Networking::messaging_channel* channel);
   };

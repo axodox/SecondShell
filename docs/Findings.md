@@ -247,6 +247,33 @@ Seen in use first: during the user's absences, every mouse and keyboard action f
 
 **As built** (same day, through the MCP server, a mouse move every 2 s): after Win+L the agent got `InputUnavailable` with `input` `Resuming` for 11 s (the 5 s delay, then 6 s for the loopback sign-in at 3840x2160, 150 %), then every move worked for the 32 s the user was away, with `isUserPresent` false. When the user signed in at the PC, Windows ended the connection about 1.5 s before it reported the sign-in; one round was `Unavailable` while the session switched back, and there was no reconnection. With input steps waiting (a second run): the move just after the lock waited 9.8 s and succeeded. When the user signed in at the PC, Windows reported the session unlocked (`WTSSessionInfoEx`) about 2 s before it took input again, so a single retry right away was refused once more; input steps now retry a few times, half a second apart. With that (a third run): the move just after the lock took 11.3 s, the one as the user signed in at the PC 2.1 s, and the agent saw no error. The first try after the loopback sign-in was refused too, about 0.5 s after Windows reported the session unlocked, and the retry went through. In none of the three runs did the user see a Remote Desktop window or a message, also not when the connection ended at the user's sign-in.
 
+### 2.18 What games see of the injected mouse and keys (2026-12-26)
+
+SpellForce, which reads its input through DirectInput 8, did not react to keys, and its camera flew off with every mouse move. A test program (not kept) in the child session opened the same devices (non-exclusive, foreground, buffered) and injected input with `InputInjector` and `SendInput`:
+
+| Input | What DirectInput reports |
+|---|---|
+| `InputInjector` key, virtual key and scan code | Scan code 0: the scan code is dropped. No buffered event |
+| `InputInjector` key with `InjectedInputKeyOptions.ScanCode` | The right key, but the virtual key given is ignored: Windows derives it from the scan code |
+| `SendInput` key, virtual key and scan code | The right key; the application gets both |
+| Absolute move | The difference of the normalized (0..65535) coordinates as relative motion: 100 pixels arrive as 3413 |
+| Relative move | Exactly what was sent |
+| `SetCursorPos` | Nothing |
+| Left button | A buffered event |
+| Wheel | No event; the polled axis accumulates instead of returning to 0. The same with `SendInput`. Windows messages (`WM_MOUSEWHEEL`) are right |
+
+- **Pointer acceleration** scales relative moves: 100 pixels moved the cursor by 154. With acceleration off and the speed at 10 (`SPI_SETMOUSE`, `SPI_SETMOUSESPEED`), the cursor moves exactly as far as sent. Set without `SPIF_UPDATEINIFILE`, this stays in the child session.
+- **Display scaling** multiplies them too: at 150 %, a motion of 20 moves the cursor by 30 pixels.
+- **`InputInjector` is asynchronous**: right after it returned, the cursor had not moved in any of 500 moves (it had 5 ms later); after `SendInput` it always had. Input sent with both can therefore change its order.
+- **The wheel** cannot be fixed by injecting it differently: the child session's mouse is Remote Desktop's, which has no wheel (`SM_MOUSEWHEELPRESENT` is 0) and two buttons, so DirectInput's mouse has only the X and Y axes and two buttons there. In the user's own session it has the wheel axis and five buttons.
+- **In SpellForce**, each wheel notch up or down changes the polled wheel position by 120, but the zoom does not move: it needs the event.
+- **Short presses:** a key pressed and released at once arrives as events only; the key state, which games may poll once per frame, never shows it. A click of 30 ms can fall between two polls below about 33 frames per second. Clicks and key taps are therefore held for 80 ms.
+- **`MapVirtualKey`** with `MAPVK_VK_TO_VSC_EX` reports the E0 prefix of e.g. the right Ctrl and the media keys, but not of the arrows and the other keys which share their scan codes with the numpad.
+
+**Consequences:** the mouse and the keyboard use `SendInput` (`Win32Input`): moves as relative motion with acceleration off, divided by the display scaling, and keys with both codes. Games which read the wheel through DirectInput do not see it. Touch and pen moved to synthetic pointer devices (`SyntheticPointerDevice`), so nothing uses the preview API any more.
+
+**Three or more fingers** do not reach applications, neither with `InputInjector` nor with synthetic pointers: the calls succeed, but a test window (not kept) received no pointer message at all, while one and two fingers arrived. Probably Windows 11 keeps them for its own three- and four-finger gestures; not verified.
+
 ## 3. Proposed architecture
 
 ```

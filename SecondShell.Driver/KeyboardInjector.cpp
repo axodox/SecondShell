@@ -1,21 +1,19 @@
 #include "pch.h"
 #include "KeyboardInjector.h"
+#include "Win32Input.h"
 
-using namespace Axodox::Infrastructure;
 using namespace std;
-using namespace winrt::Windows::UI::Input::Preview::Injection;
 
 namespace SecondShell::Input
 {
   namespace
   {
-    //Keys whose scan codes have the E0 prefix: without the flag, e.g. the arrows would arrive as the numpad's
-    bool IsExtendedKey(uint16_t virtualKey)
+    //Keys which share their scan codes with the numpad's: without the flag, e.g. the arrows would arrive as those.
+    //MapVirtualKey does not report their E0 prefix.
+    bool IsNumpadTwin(uint16_t virtualKey)
     {
       switch (virtualKey)
       {
-      case VK_RMENU:
-      case VK_RCONTROL:
       case VK_INSERT:
       case VK_DELETE:
       case VK_HOME:
@@ -28,20 +26,12 @@ namespace SecondShell::Input
       case VK_DOWN:
       case VK_NUMLOCK:
       case VK_SNAPSHOT:
-      case VK_DIVIDE:
-      case VK_LWIN:
-      case VK_RWIN:
-      case VK_APPS:
         return true;
       default:
         return false;
       }
     }
   }
-
-  KeyboardInjector::KeyboardInjector(dependency_container* container) :
-    _provider(container->resolve<InputInjectorProvider>())
-  { }
 
   void KeyboardInjector::Press(uint16_t virtualKey)
   {
@@ -70,27 +60,19 @@ namespace SecondShell::Input
 
   void KeyboardInjector::InjectKey(uint16_t virtualKey, bool isUp)
   {
-    auto options = InjectedInputKeyOptions::None;
-    if (IsExtendedKey(virtualKey)) options |= InjectedInputKeyOptions::ExtendedKey;
-    if (isUp) options |= InjectedInputKeyOptions::KeyUp;
+    //Both codes: games read the scan code, and a virtual key derived from it would depend on the application's layout
+    auto scanCode = MapVirtualKeyW(virtualKey, MAPVK_VK_TO_VSC);
+    auto hasExtendedPrefix = HIBYTE(MapVirtualKeyW(virtualKey, MAPVK_VK_TO_VSC_EX)) == 0xE0;
 
-    InjectedInputKeyboardInfo input;
-    input.VirtualKey(virtualKey);
-    input.ScanCode(uint16_t(MapVirtualKeyW(virtualKey, MAPVK_VK_TO_VSC)));
-    input.KeyOptions(options);
-    _provider->Injector().InjectKeyboardInput({ input });
+    KEYBDINPUT input{ .wVk = virtualKey, .wScan = WORD(scanCode) };
+    if (hasExtendedPrefix || IsNumpadTwin(virtualKey)) input.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+    if (isUp) input.dwFlags |= KEYEVENTF_KEYUP;
+    Win32Input::Send(input);
   }
 
   void KeyboardInjector::InjectUnicode(wchar_t codeUnit)
   {
-    InjectedInputKeyboardInfo down;
-    down.ScanCode(uint16_t(codeUnit));
-    down.KeyOptions(InjectedInputKeyOptions::Unicode);
-
-    InjectedInputKeyboardInfo up;
-    up.ScanCode(uint16_t(codeUnit));
-    up.KeyOptions(InjectedInputKeyOptions::Unicode | InjectedInputKeyOptions::KeyUp);
-
-    _provider->Injector().InjectKeyboardInput({ down, up });
+    Win32Input::Send(KEYBDINPUT{ .wScan = WORD(codeUnit), .dwFlags = KEYEVENTF_UNICODE });
+    Win32Input::Send(KEYBDINPUT{ .wScan = WORD(codeUnit), .dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP });
   }
 }

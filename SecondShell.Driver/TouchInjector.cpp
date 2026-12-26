@@ -1,11 +1,9 @@
 #include "pch.h"
 #include "TouchInjector.h"
 
-using namespace Axodox::Infrastructure;
 using namespace std;
 using std::chrono::milliseconds;
 using std::chrono::steady_clock;
-using namespace winrt::Windows::UI::Input::Preview::Injection;
 
 namespace SecondShell::Input
 {
@@ -14,43 +12,40 @@ namespace SecondShell::Input
 
   //A fingertip, in session pixels from its centre
   const int32_t _contactRadius = 4;
-  const double _pressure = 0.8;
+  const uint32_t _pressure = 819;  //of 1024
 
   namespace
   {
-    InjectedInputPointerOptions OptionsOf(TouchPhase phase)
+    POINTER_FLAGS FlagsOf(TouchPhase phase)
     {
-      using enum InjectedInputPointerOptions;
       switch (phase)
       {
       case TouchPhase::Down:
-        return New | PointerDown | InRange | InContact;
+        return POINTER_FLAG_DOWN | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT;
       case TouchPhase::Moved:
-        return Update | InRange | InContact;
+        return POINTER_FLAG_UPDATE | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT;
       default:
-        return PointerUp;
+        return POINTER_FLAG_UP;
       }
     }
 
-    InjectedInputTouchInfo TouchInfoOf(const TouchContact& contact)
+    POINTER_TYPE_INFO PointerInfoOf(const TouchContact& contact)
     {
-      InjectedInputPointerInfo pointer{};
-      pointer.PointerId = contact.Id;
-      pointer.PointerOptions = OptionsOf(contact.Phase);
-      pointer.PixelLocation = { contact.Position.X, contact.Position.Y };
-
-      //In absolute screen pixels, in the order left, top, bottom, right (Findings.md 2.14)
-      InjectedInputTouchInfo touch;
-      touch.PointerInfo(pointer);
-      touch.Contact({ contact.Position.X - _contactRadius, contact.Position.Y - _contactRadius, contact.Position.Y + _contactRadius, contact.Position.X + _contactRadius });
-      touch.Pressure(_pressure);
-      touch.TouchParameters(InjectedInputTouchParameters::Contact | InjectedInputTouchParameters::Pressure);
-      return touch;
+      POINTER_TYPE_INFO info{ .type = PT_TOUCH };
+      auto& touch = info.touchInfo;
+      touch.pointerInfo.pointerType = PT_TOUCH;
+      touch.pointerInfo.pointerId = contact.Id;
+      touch.pointerInfo.pointerFlags = FlagsOf(contact.Phase);
+      touch.pointerInfo.ptPixelLocation = { contact.Position.X, contact.Position.Y };
+      touch.touchMask = TOUCH_MASK_CONTACTAREA | TOUCH_MASK_PRESSURE;
+      touch.rcContact = { contact.Position.X - _contactRadius, contact.Position.Y - _contactRadius, contact.Position.X + _contactRadius, contact.Position.Y + _contactRadius };
+      touch.pressure = _pressure;
+      return info;
     }
   }
 
-  TouchInjector::TouchInjector(dependency_container* container) :
-    _provider(container->resolve<InputInjectorProvider>()),
+  TouchInjector::TouchInjector() :
+    _device(PT_TOUCH, MAX_TOUCH_COUNT),
     _heartbeat([this] { RepeatIfIdle(); })
   { }
 
@@ -59,18 +54,11 @@ namespace SecondShell::Input
     //The heartbeat then finds nothing to repeat
     lock_guard lock{ _mutex };
     _downContacts.clear();
-    if (_isInitialized) _provider->Injector().UninitializeTouchInjection();
   }
 
   void TouchInjector::Inject(span<const TouchContact> frame)
   {
     lock_guard lock{ _mutex };
-    if (!_isInitialized)
-    {
-      _provider->Injector().InitializeTouchInjection(InjectedInputVisualizationMode::Default);
-      _isInitialized = true;
-    }
-
     Send(frame);
 
     _downContacts.clear();
@@ -85,10 +73,10 @@ namespace SecondShell::Input
 
   void TouchInjector::Send(span<const TouchContact> frame)
   {
-    vector<InjectedInputTouchInfo> touches;
-    for (auto& contact : frame) touches.push_back(TouchInfoOf(contact));
+    vector<POINTER_TYPE_INFO> touches;
+    for (auto& contact : frame) touches.push_back(PointerInfoOf(contact));
 
-    _provider->Injector().InjectTouchInput(touches);
+    _device.Inject(touches);
     _lastInjection = steady_clock::now();
   }
 

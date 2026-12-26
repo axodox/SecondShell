@@ -382,7 +382,6 @@ namespace winrt::SecondShell::implementation
 
     AgentIndicator().Visibility(Visibility::Visible);
     AgentIndicator().Opacity(isRunning ? 1.0 : _agentIdleOpacity);
-    AgentProgress().IsActive(isRunning);
 
     if (isRunning) _agentIdleTimer.Stop();
     else _agentIdleTimer.Start();

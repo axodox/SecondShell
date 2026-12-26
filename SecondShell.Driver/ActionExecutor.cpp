@@ -38,7 +38,7 @@ namespace SecondShell::Driver
   RpcResult<ExecuteActionResponse> ActionExecutor::ExecuteAction(const ExecuteActionRequest& request, const CancellationToken& cancellation)
   {
     //The session guard: nothing runs before the host has accepted this driver
-    if (!_connection->IsAccepted()) return JsonRpcError{ JsonRpcErrorCode::InvalidRequest, "The host has not accepted this driver." };
+    if (!_connection->WaitForAcceptance()) return JsonRpcError{ JsonRpcErrorCode::InvalidRequest, "The host has not accepted this driver." };
     if (!request.Action) return JsonRpcError{ JsonRpcErrorCode::InvalidParams, "The action is missing." };
 
     //Keeps this alive until the handler returns, whatever the order the services are destroyed in
@@ -56,7 +56,7 @@ namespace SecondShell::Driver
 
   RpcResult<ResetInputResponse> ActionExecutor::ResetInput(const ResetInputRequest& /*request*/, const CancellationToken& /*cancellation*/)
   {
-    if (!_connection->IsAccepted()) return JsonRpcError{ JsonRpcErrorCode::InvalidRequest, "The host has not accepted this driver." };
+    if (!_connection->WaitForAcceptance()) return JsonRpcError{ JsonRpcErrorCode::InvalidRequest, "The host has not accepted this driver." };
 
     auto guard = _lifetime.try_guard();
     if (!guard) return JsonRpcError{ JsonRpcErrorCode::ConnectionClosed, "The driver is shutting down." };
@@ -67,7 +67,7 @@ namespace SecondShell::Driver
 
   RpcResult<ScreenResponse> ActionExecutor::GetScreen(const GetScreenRequest& /*request*/, const CancellationToken& /*cancellation*/)
   {
-    if (!_connection->IsAccepted()) return JsonRpcError{ JsonRpcErrorCode::InvalidRequest, "The host has not accepted this driver." };
+    if (!_connection->WaitForAcceptance()) return JsonRpcError{ JsonRpcErrorCode::InvalidRequest, "The host has not accepted this driver." };
 
     auto screen = _capturer->Screen();
     return ScreenResponse{ screen.Width, screen.Height };
